@@ -252,8 +252,9 @@ if ($settings['watermark_enabled']) {
                             <option value="side-by-side" <?php selected($settings['card_design'], 'side-by-side'); ?>><?php esc_html_e('Side by Side - Before/After horizontally', 'ekwa-before-after-gallery'); ?></option>
                             <option value="overlay" <?php selected($settings['card_design'], 'overlay'); ?>><?php esc_html_e('Overlay - Hover to reveal after', 'ekwa-before-after-gallery'); ?></option>
                             <option value="minimal" <?php selected($settings['card_design'], 'minimal'); ?>><?php esc_html_e('Minimal - Clean single image card', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="masonry" data-requires="combined" <?php selected($settings['card_design'], 'masonry'); ?>><?php esc_html_e('Masonry - Variable-height layout (combined image only)', 'ekwa-before-after-gallery'); ?></option>
                         </select>
-                        <span class="description"><?php esc_html_e('Choose how cards are displayed in the gallery grid', 'ekwa-before-after-gallery'); ?></span>
+                        <span class="description"><?php esc_html_e('Choose how cards are displayed in the gallery grid. Masonry option is available only when "Upload Before/After as Single Combined Image" is enabled.', 'ekwa-before-after-gallery'); ?></span>
                     </div>
                 </div>
 
@@ -269,7 +270,7 @@ if ($settings['watermark_enabled']) {
                     <label><?php esc_html_e('Before/After Image Upload', 'ekwa-before-after-gallery'); ?></label>
                     <div class="ekwa-bag-field">
                         <label class="ekwa-bag-checkbox">
-                            <input type="checkbox" name="ekwa_bag_pair_as_one_image" value="1" <?php checked($settings['pair_as_one_image'], 1); ?>>
+                            <input type="checkbox" name="ekwa_bag_pair_as_one_image" id="ekwa_bag_pair_as_one_image" value="1" <?php checked($settings['pair_as_one_image'], 1); ?>>
                             <?php esc_html_e('Upload Before/After as Single Combined Image', 'ekwa-before-after-gallery'); ?>
                         </label>
                         <span class="description"><?php esc_html_e('When enabled, you can upload one image containing both before and after photos side-by-side, instead of uploading them separately.', 'ekwa-before-after-gallery'); ?></span>
@@ -936,3 +937,26 @@ if ($settings['watermark_enabled']) {
         </p>
     </form>
 </div>
+
+<script>
+(function() {
+    var combinedCb = document.getElementById('ekwa_bag_pair_as_one_image');
+    var designSelect = document.getElementById('ekwa_bag_card_design');
+    if (!combinedCb || !designSelect) return;
+
+    var masonryOpt = designSelect.querySelector('option[value="masonry"]');
+    if (!masonryOpt) return;
+
+    function toggleMasonry() {
+        var combined = combinedCb.checked;
+        masonryOpt.disabled = !combined;
+        masonryOpt.hidden = !combined;
+        if (!combined && designSelect.value === 'masonry') {
+            designSelect.value = 'stacked';
+        }
+    }
+
+    combinedCb.addEventListener('change', toggleMasonry);
+    toggleMasonry();
+})();
+</script>

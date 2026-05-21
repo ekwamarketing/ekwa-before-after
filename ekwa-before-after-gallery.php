@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.2.4
+ * Version: 1.2.5
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -1012,6 +1012,7 @@ class EKWA_Before_After_Gallery {
                 --ekwa-accent: <?php echo esc_attr($settings['color_accent']); ?>;
                 --ekwa-accent-dark: <?php echo esc_attr($settings['color_accent_dark']); ?>;
                 --ekwa-border: <?php echo esc_attr($settings['color_border']); ?>;
+                --ekwa-bag-cards-per-row: <?php echo absint($settings['cards_per_row']); ?>;
             }
             .ekwa-bag-card-grid {
                 grid-template-columns: repeat(<?php echo absint($settings['cards_per_row']); ?>, 1fr);

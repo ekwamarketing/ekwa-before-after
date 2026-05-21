@@ -239,9 +239,11 @@
                 'stacked': 'ekwa-bag-stacked-card',
                 'side-by-side': 'ekwa-bag-sidebyside-card',
                 'overlay': 'ekwa-bag-overlay-card',
-                'minimal': 'ekwa-bag-minimal-card'
+                'minimal': 'ekwa-bag-minimal-card',
+                'masonry': 'ekwa-bag-stacked-card'
             };
             const cardClass = cardClassMap[this.cardDesign] || 'ekwa-bag-stacked-card';
+            this.elCardGrid.classList.toggle('ekwa-bag-masonry-grid', this.cardDesign === 'masonry');
 
             if (this.cases.length === 0) {
                 // No cases at all - show "add from admin" message

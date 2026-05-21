@@ -186,6 +186,21 @@
     margin: 0 auto;
 }
 
+/* Masonry Grid - used when combined images have variable heights */
+.ekwa-bag-card-grid.ekwa-bag-masonry-grid {
+    display: block;
+    column-count: var(--ekwa-bag-cards-per-row, 3);
+    column-gap: 30px;
+}
+.ekwa-bag-card-grid.ekwa-bag-masonry-grid > article {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
+    margin: 0 0 30px;
+    width: 100%;
+    display: inline-block;
+}
+
 /* Stacked Card Design */
 .ekwa-bag-stacked-card {
     background: var(--ekwa-card-bg);
@@ -723,15 +738,21 @@
     .ekwa-bag-card-grid {
         grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
     }
+    .ekwa-bag-card-grid.ekwa-bag-masonry-grid {
+        column-count: 2;
+    }
 }
 
 @media (max-width: 900px) {
     .ekwa-bag-modal-images {
         grid-template-columns: 1fr;
     }
-    
+
     .ekwa-bag-card-grid {
         grid-template-columns: repeat(2, 1fr) !important;
+    }
+    .ekwa-bag-card-grid.ekwa-bag-masonry-grid {
+        column-count: 2;
     }
 }
 
@@ -745,6 +766,13 @@
         padding: 0 20px 40px;
         gap: 20px;
         grid-template-columns: 1fr !important;
+    }
+    .ekwa-bag-card-grid.ekwa-bag-masonry-grid {
+        column-count: 1;
+        column-gap: 20px;
+    }
+    .ekwa-bag-card-grid.ekwa-bag-masonry-grid > article {
+        margin-bottom: 20px;
     }
 
     .ekwa-bag-modal {
