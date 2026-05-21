@@ -29,6 +29,7 @@ if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_set
         'cards_per_row'       => absint($_POST['ekwa_bag_cards_per_row'] ?? 3),
         'pair_as_one_image'   => isset($_POST['ekwa_bag_pair_as_one_image']) ? 1 : 0,
         'show_before_after_labels' => isset($_POST['ekwa_bag_show_before_after_labels']) ? 1 : 0,
+        'show_case_title'     => isset($_POST['ekwa_bag_show_case_title']) ? 1 : 0,
         
         // Watermark Settings
         'watermark_enabled'   => isset($_POST['ekwa_bag_watermark_enabled']) ? 1 : 0,
@@ -78,6 +79,7 @@ $defaults = array(
     'cards_per_row'       => 3,
     'pair_as_one_image'   => 0,
     'show_before_after_labels' => 1,
+    'show_case_title'     => 1,
     
     // Watermark Defaults
     'watermark_enabled'   => 0,
@@ -282,6 +284,17 @@ if ($settings['watermark_enabled']) {
                             <?php esc_html_e('Show Before/After Labels', 'ekwa-before-after-gallery'); ?>
                         </label>
                         <span class="description"><?php esc_html_e('Display "Before" and "After" labels on images in both gallery cards and modal view.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row">
+                    <label><?php esc_html_e('Case Title', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <label class="ekwa-bag-checkbox">
+                            <input type="checkbox" name="ekwa_bag_show_case_title" value="1" <?php checked($settings['show_case_title'], 1); ?>>
+                            <?php esc_html_e('Show Case Title', 'ekwa-before-after-gallery'); ?>
+                        </label>
+                        <span class="description"><?php esc_html_e('Display the case title on gallery cards and in the modal view.', 'ekwa-before-after-gallery'); ?></span>
                     </div>
                 </div>
             </div>

@@ -36,6 +36,7 @@
                 this.categoryTree = ekwaBagFrontend.categories || {};
                 this.cardDesign = ekwaBagFrontend.cardDesign || 'stacked';
                 this.showLabels = ekwaBagFrontend.showLabels !== undefined ? ekwaBagFrontend.showLabels : 1;
+                this.showCaseTitle = ekwaBagFrontend.showCaseTitle !== undefined ? !!parseInt(ekwaBagFrontend.showCaseTitle) : true;
                 this.filtered = [...this.cases];
                 
                 // Debug logging
@@ -86,6 +87,7 @@
             this.elModalBefore = qs('#ekwa-bag-modalBefore');
             this.elModalAfter = qs('#ekwa-bag-modalAfter');
             this.elModalThumbs = qs('#ekwa-bag-modalThumbs');
+            this.elModalThumbsSection = qs('.ekwa-bag-modal-thumbs-section');
             this.elModalViewCount = qs('#ekwa-bag-modalViewCount');
             this.elModalCurrentNum = qs('#ekwa-bag-modalCurrentNum');
             this.elModalTotalNum = qs('#ekwa-bag-modalTotalNum');
@@ -309,22 +311,28 @@
                         </div>`;
                 }
                 
+                const hasDesc = c.desc && String(c.desc).trim() !== '';
+                const hasMultipleViews = c.sets.length > 1;
+                const titleHtml = self.showCaseTitle ? `<h3 class="ekwa-bag-card-title">${c.title}</h3>` : '';
+                const descHtml = hasDesc ? `<p class="ekwa-bag-card-desc">${c.desc}</p>` : '';
+                const viewsHtml = hasMultipleViews
+                    ? `<div class="ekwa-bag-card-views"><i class="fas fa-layer-group"></i> ${c.sets.length} views</div>`
+                    : '';
+                const actionHtml = hasMultipleViews
+                    ? `<span class="ekwa-bag-card-action">View All <i class="fas fa-arrow-right"></i></span>`
+                    : '';
+                const footerHtml = hasMultipleViews
+                    ? `<div class="ekwa-bag-card-footer">${viewsHtml}${actionHtml}</div>`
+                    : '';
+                const hasCardContent = self.showCaseTitle || hasDesc || hasMultipleViews;
+                const contentHtml = hasCardContent
+                    ? `<div class="ekwa-bag-card-content">${titleHtml}${descHtml}${footerHtml}</div>`
+                    : '';
+
                 html += `
                     <article class="${cardClass}${isCombined ? ' ekwa-bag-combined-card' : ''}" data-id="${c.id}" style="animation-delay: ${idx * 0.08}s">
                         ${cardImagesHtml}
-                        <div class="ekwa-bag-card-content">
-                            <h3 class="ekwa-bag-card-title">${c.title}</h3>
-                            <p class="ekwa-bag-card-desc">${c.desc}</p>
-                            <div class="ekwa-bag-card-footer">
-                                <div class="ekwa-bag-card-views">
-                                    <i class="fas fa-layer-group"></i>
-                                    ${c.sets.length} views
-                                </div>
-                                <span class="ekwa-bag-card-action">
-                                    View All <i class="fas fa-arrow-right"></i>
-                                </span>
-                            </div>
-                        </div>
+                        ${contentHtml}
                     </article>
                 `;
             });
@@ -365,8 +373,26 @@
             const subCatLabel = subCatObj?.label || '';
 
             this.elModalBreadcrumb.textContent = `${mainCatLabel} › ${subCatLabel}`;
-            this.elModalTitle.textContent = this.currentCase.title;
-            this.elModalDesc.innerHTML = `<p>${this.currentCase.desc}</p>`;
+            if (this.showCaseTitle) {
+                this.elModalTitle.textContent = this.currentCase.title;
+                this.elModalTitle.style.display = '';
+            } else {
+                this.elModalTitle.textContent = '';
+                this.elModalTitle.style.display = 'none';
+            }
+
+            const hasDesc = this.currentCase.desc && String(this.currentCase.desc).trim() !== '';
+            if (hasDesc) {
+                this.elModalDesc.innerHTML = `<p>${this.currentCase.desc}</p>`;
+                this.elModalDesc.style.display = '';
+            } else {
+                this.elModalDesc.innerHTML = '';
+                this.elModalDesc.style.display = 'none';
+            }
+
+            if (this.elModalThumbsSection) {
+                this.elModalThumbsSection.style.display = this.currentCase.sets.length > 1 ? '' : 'none';
+            }
             
             // Handle combined vs separate image display
             const elModalImages = qs('#ekwa-bag-modalImages');
