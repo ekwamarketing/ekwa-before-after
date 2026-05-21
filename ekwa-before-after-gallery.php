@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.2.5
+ * Version: 1.2.6
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -386,17 +386,19 @@ class EKWA_Before_After_Gallery {
         $card_design = isset($settings['card_design']) ? $settings['card_design'] : 'stacked';
         $show_labels = isset($settings['show_before_after_labels']) ? $settings['show_before_after_labels'] : 1;
         $show_case_title = isset($settings['show_case_title']) ? $settings['show_case_title'] : 1;
+        $mobile_filter_style = isset($settings['mobile_filter_style']) ? $settings['mobile_filter_style'] : 'dropdown';
 
         // Use inline script to pass data reliably
         $json_data = json_encode(array(
-            'ajaxUrl'       => admin_url('admin-ajax.php'),
-            'nonce'         => wp_create_nonce('ekwa_bag_frontend_nonce'),
-            'cases'         => $cases,
-            'categories'    => $categories,
-            'cardDesign'    => $card_design,
-            'showLabels'    => $show_labels,
-            'showCaseTitle' => $show_case_title,
-            'debug'         => $this->get_debug_info(),
+            'ajaxUrl'           => admin_url('admin-ajax.php'),
+            'nonce'             => wp_create_nonce('ekwa_bag_frontend_nonce'),
+            'cases'             => $cases,
+            'categories'        => $categories,
+            'cardDesign'        => $card_design,
+            'showLabels'        => $show_labels,
+            'showCaseTitle'     => $show_case_title,
+            'mobileFilterStyle' => $mobile_filter_style,
+            'debug'             => $this->get_debug_info(),
         ));
         
         wp_add_inline_script('ekwa-bag-gallery', 'var ekwaBagFrontend = ' . $json_data . ';', 'before');

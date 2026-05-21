@@ -37,6 +37,7 @@
                 this.cardDesign = ekwaBagFrontend.cardDesign || 'stacked';
                 this.showLabels = ekwaBagFrontend.showLabels !== undefined ? ekwaBagFrontend.showLabels : 1;
                 this.showCaseTitle = ekwaBagFrontend.showCaseTitle !== undefined ? !!parseInt(ekwaBagFrontend.showCaseTitle) : true;
+                this.mobileFilterStyle = ekwaBagFrontend.mobileFilterStyle || 'dropdown';
                 this.filtered = [...this.cases];
                 
                 // Debug logging
@@ -61,7 +62,15 @@
 
             // Cache DOM elements
             this.cacheElements();
-            
+
+            // Apply mobile filter style class to wrapper
+            if (this.elWrapper) {
+                ['dropdown', 'scroll', 'compact', 'wrap'].forEach(function(s) {
+                    this.elWrapper.classList.remove('ekwa-bag-mfilter-' + s);
+                }, this);
+                this.elWrapper.classList.add('ekwa-bag-mfilter-' + this.mobileFilterStyle);
+            }
+
             // Bind events
             this.bindEvents();
             
@@ -147,23 +156,25 @@
         renderMainTags() {
             const self = this;
             let html = '';
+            let selectHtml = '';
 
             Object.entries(this.categoryTree).forEach(function([key, cat]) {
-                const count = key === 'all' 
-                    ? self.cases.length 
+                const count = key === 'all'
+                    ? self.cases.length
                     : self.cases.filter(c => c.mainCat === key).length;
-                
+
                 // Skip categories with 0 posts (except 'all')
                 if (count === 0 && key !== 'all') return;
-                
+
                 html += `
                     <button class="ekwa-bag-tag-btn ${self.activeMainCat === key ? 'active' : ''}" data-cat="${key}">
                         ${cat.label}<span class="ekwa-bag-tag-count">${count}</span>
                     </button>
                 `;
+                selectHtml += `<option value="${key}" ${self.activeMainCat === key ? 'selected' : ''}>${cat.label} (${count})</option>`;
             });
 
-            this.elMainTags.innerHTML = html;
+            this.elMainTags.innerHTML = html + `<select class="ekwa-bag-tag-select" aria-label="Category">${selectHtml}</select>`;
 
             // Bind click events
             qsa('.ekwa-bag-tag-btn', this.elMainTags).forEach(function(btn) {
@@ -175,6 +186,18 @@
                     self.filterCases();
                 });
             });
+
+            // Bind dropdown change
+            const sel = qs('.ekwa-bag-tag-select', this.elMainTags);
+            if (sel) {
+                sel.addEventListener('change', function() {
+                    self.activeMainCat = this.value;
+                    self.activeSubCat = null;
+                    self.renderMainTags();
+                    self.renderSubTags();
+                    self.filterCases();
+                });
+            }
         }
 
         renderSubTags() {
@@ -192,13 +215,16 @@
                 <div class="ekwa-bag-tag-group">
                     <button class="ekwa-bag-sub-tag-btn ${!this.activeSubCat ? 'active' : ''}" data-sub="all">All</button>
             `;
+            let selectHtml = `<option value="all" ${!this.activeSubCat ? 'selected' : ''}>All</option>`;
 
             cat.subCats.forEach(function(sub) {
                 html += `
                     <button class="ekwa-bag-sub-tag-btn ${self.activeSubCat === sub.key ? 'active' : ''}" data-sub="${sub.key}">${sub.label}</button>
                 `;
+                selectHtml += `<option value="${sub.key}" ${self.activeSubCat === sub.key ? 'selected' : ''}>${sub.label}</option>`;
             });
 
+            html += `<select class="ekwa-bag-tag-select ekwa-bag-sub-select" aria-label="Refine">${selectHtml}</select>`;
             html += '</div>';
 
             this.elSubTags.innerHTML = html;
@@ -213,6 +239,16 @@
                     self.filterCases();
                 });
             });
+
+            // Bind sub dropdown change
+            const sel = qs('.ekwa-bag-sub-select', this.elSubTags);
+            if (sel) {
+                sel.addEventListener('change', function() {
+                    self.activeSubCat = this.value === 'all' ? null : this.value;
+                    self.renderSubTags();
+                    self.filterCases();
+                });
+            }
         }
 
         filterCases() {

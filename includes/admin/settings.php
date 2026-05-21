@@ -30,6 +30,7 @@ if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_set
         'pair_as_one_image'   => isset($_POST['ekwa_bag_pair_as_one_image']) ? 1 : 0,
         'show_before_after_labels' => isset($_POST['ekwa_bag_show_before_after_labels']) ? 1 : 0,
         'show_case_title'     => isset($_POST['ekwa_bag_show_case_title']) ? 1 : 0,
+        'mobile_filter_style' => in_array(($_POST['ekwa_bag_mobile_filter_style'] ?? ''), array('dropdown', 'scroll', 'compact', 'wrap'), true) ? sanitize_text_field($_POST['ekwa_bag_mobile_filter_style']) : 'dropdown',
         
         // Watermark Settings
         'watermark_enabled'   => isset($_POST['ekwa_bag_watermark_enabled']) ? 1 : 0,
@@ -80,6 +81,7 @@ $defaults = array(
     'pair_as_one_image'   => 0,
     'show_before_after_labels' => 1,
     'show_case_title'     => 1,
+    'mobile_filter_style' => 'dropdown',
     
     // Watermark Defaults
     'watermark_enabled'   => 0,
@@ -296,6 +298,19 @@ if ($settings['watermark_enabled']) {
                             <?php esc_html_e('Show Case Title', 'ekwa-before-after-gallery'); ?>
                         </label>
                         <span class="description"><?php esc_html_e('Display the case title on gallery cards and in the modal view.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row">
+                    <label for="ekwa_bag_mobile_filter_style"><?php esc_html_e('Mobile Category Filter', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <select name="ekwa_bag_mobile_filter_style" id="ekwa_bag_mobile_filter_style" class="ekwa-bag-select">
+                            <option value="dropdown" <?php selected($settings['mobile_filter_style'], 'dropdown'); ?>><?php esc_html_e('Dropdown - Native select on mobile (recommended)', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="scroll" <?php selected($settings['mobile_filter_style'], 'scroll'); ?>><?php esc_html_e('Horizontal Scroll - Single row, swipe to scroll', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="compact" <?php selected($settings['mobile_filter_style'], 'compact'); ?>><?php esc_html_e('Compact Pills - 2 per row, smaller buttons', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="wrap" <?php selected($settings['mobile_filter_style'], 'wrap'); ?>><?php esc_html_e('Stacked - Each tag on its own line (current)', 'ekwa-before-after-gallery'); ?></option>
+                        </select>
+                        <span class="description"><?php esc_html_e('How the category filter appears on mobile devices. Applies at screen widths of 600px or less.', 'ekwa-before-after-gallery'); ?></span>
                     </div>
                 </div>
             </div>

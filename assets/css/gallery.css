@@ -141,6 +141,27 @@
     color: #fff;
 }
 
+/* Mobile-only category dropdown (rendered alongside tag buttons, shown via mobile media query) */
+.ekwa-bag-tag-select {
+    display: none;
+    width: 100%;
+    max-width: 360px;
+    padding: 10px 36px 10px 14px;
+    background: var(--ekwa-card-bg);
+    border: 1px solid var(--ekwa-border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--ekwa-text);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23777'%3e%3cpath d='M5.5 8l4.5 4.5L14.5 8z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 16px;
+}
+
 /* Results Info */
 .ekwa-bag-results-info {
     text-align: center;
@@ -773,6 +794,49 @@
     }
     .ekwa-bag-card-grid.ekwa-bag-masonry-grid > article {
         margin-bottom: 20px;
+    }
+
+    /* === Mobile filter styles === */
+
+    /* Dropdown: hide tag buttons, show native select */
+    .ekwa-bag-mfilter-dropdown .ekwa-bag-tag-group .ekwa-bag-tag-btn,
+    .ekwa-bag-mfilter-dropdown .ekwa-bag-tag-group .ekwa-bag-sub-tag-btn {
+        display: none;
+    }
+    .ekwa-bag-mfilter-dropdown .ekwa-bag-tag-select {
+        display: block;
+    }
+
+    /* Horizontal scroll: tags in a single non-wrapping row */
+    .ekwa-bag-mfilter-scroll .ekwa-bag-tag-group {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        padding-bottom: 6px;
+        margin: 0 -20px;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+    .ekwa-bag-mfilter-scroll .ekwa-bag-tag-group .ekwa-bag-tag-btn,
+    .ekwa-bag-mfilter-scroll .ekwa-bag-tag-group .ekwa-bag-sub-tag-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    /* Compact pills: 2-column grid of small tags */
+    .ekwa-bag-mfilter-compact .ekwa-bag-tag-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .ekwa-bag-mfilter-compact .ekwa-bag-tag-group .ekwa-bag-tag-btn,
+    .ekwa-bag-mfilter-compact .ekwa-bag-tag-group .ekwa-bag-sub-tag-btn {
+        padding: 8px 12px;
+        font-size: 0.8rem;
+        text-align: center;
     }
 
     .ekwa-bag-modal {
