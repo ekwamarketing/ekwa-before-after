@@ -348,6 +348,7 @@
 .ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-wrapper.combined,
 .ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-image .ekwa-bag-card-img-wrapper.combined {
     display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     overflow: visible;
 }
