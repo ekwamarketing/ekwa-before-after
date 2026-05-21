@@ -31,6 +31,7 @@ if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_set
         'show_before_after_labels' => isset($_POST['ekwa_bag_show_before_after_labels']) ? 1 : 0,
         'show_case_title'     => isset($_POST['ekwa_bag_show_case_title']) ? 1 : 0,
         'mobile_filter_style' => in_array(($_POST['ekwa_bag_mobile_filter_style'] ?? ''), array('dropdown', 'scroll', 'compact', 'wrap'), true) ? sanitize_text_field($_POST['ekwa_bag_mobile_filter_style']) : 'dropdown',
+        'label_position'      => in_array(($_POST['ekwa_bag_label_position'] ?? ''), array('top-left', 'top-right', 'bottom-left', 'bottom-right', 'above', 'below'), true) ? sanitize_text_field($_POST['ekwa_bag_label_position']) : 'top-left',
         
         // Watermark Settings
         'watermark_enabled'   => isset($_POST['ekwa_bag_watermark_enabled']) ? 1 : 0,
@@ -82,6 +83,7 @@ $defaults = array(
     'show_before_after_labels' => 1,
     'show_case_title'     => 1,
     'mobile_filter_style' => 'dropdown',
+    'label_position'      => 'top-left',
     
     // Watermark Defaults
     'watermark_enabled'   => 0,
@@ -287,6 +289,21 @@ if ($settings['watermark_enabled']) {
                             <?php esc_html_e('Show Before/After Labels', 'ekwa-before-after-gallery'); ?>
                         </label>
                         <span class="description"><?php esc_html_e('Display "Before" and "After" labels on images in both gallery cards and modal view.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row">
+                    <label for="ekwa_bag_label_position"><?php esc_html_e('Label Position', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <select name="ekwa_bag_label_position" id="ekwa_bag_label_position" class="ekwa-bag-select">
+                            <option value="top-left" <?php selected($settings['label_position'], 'top-left'); ?>><?php esc_html_e('Overlay - Top Left (default)', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="top-right" <?php selected($settings['label_position'], 'top-right'); ?>><?php esc_html_e('Overlay - Top Right', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="bottom-left" <?php selected($settings['label_position'], 'bottom-left'); ?>><?php esc_html_e('Overlay - Bottom Left', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="bottom-right" <?php selected($settings['label_position'], 'bottom-right'); ?>><?php esc_html_e('Overlay - Bottom Right', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="above" <?php selected($settings['label_position'], 'above'); ?>><?php esc_html_e('Above Image (outside)', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="below" <?php selected($settings['label_position'], 'below'); ?>><?php esc_html_e('Below Image (outside)', 'ekwa-before-after-gallery'); ?></option>
+                        </select>
+                        <span class="description"><?php esc_html_e('Where to display "Before" and "After" labels on gallery cards. Choose "Above" or "Below" to move them outside the image.', 'ekwa-before-after-gallery'); ?></span>
                     </div>
                 </div>
 

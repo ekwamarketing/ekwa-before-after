@@ -286,6 +286,111 @@
     display: none;
 }
 
+/* === Label Position options === */
+/* Overlay - Top Right (separate before/after) */
+.ekwa-bag-wrapper[data-label-position="top-right"] .ekwa-bag-card-img-label:not(.left):not(.right) {
+    left: auto;
+    right: 12px;
+}
+
+/* Overlay - Bottom Left */
+.ekwa-bag-wrapper[data-label-position="bottom-left"] .ekwa-bag-card-img-label:not(.left):not(.right) {
+    top: auto;
+    bottom: 12px;
+}
+
+/* Overlay - Bottom Right */
+.ekwa-bag-wrapper[data-label-position="bottom-right"] .ekwa-bag-card-img-label:not(.left):not(.right) {
+    top: auto;
+    left: auto;
+    bottom: 12px;
+    right: 12px;
+}
+
+/* Combined image: only vertical changes (left/right halves stay fixed) */
+.ekwa-bag-wrapper[data-label-position="bottom-left"] .ekwa-bag-combined-image .ekwa-bag-card-img-label,
+.ekwa-bag-wrapper[data-label-position="bottom-right"] .ekwa-bag-combined-image .ekwa-bag-card-img-label {
+    top: auto;
+    bottom: 12px;
+}
+
+/* Outside positions: labels below or above the image */
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-card-img-wrapper,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-card-img-wrapper {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-card-img-wrapper {
+    flex-direction: column-reverse;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-card-img-label:not(.left):not(.right),
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-card-img-label:not(.left):not(.right) {
+    position: static;
+    display: block;
+    text-align: center;
+    background: transparent;
+    color: var(--ekwa-text);
+    padding: 8px 12px;
+    border-radius: 0;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    width: auto;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-card-img-wrapper.after .ekwa-bag-card-img-label,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-card-img-wrapper.after .ekwa-bag-card-img-label {
+    color: var(--ekwa-accent);
+    background: transparent;
+    font-weight: 700;
+}
+
+/* Outside positions for combined image: two half-width labels stacked above/below */
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-wrapper.combined,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-image .ekwa-bag-card-img-wrapper.combined {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-wrapper.combined img,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-image .ekwa-bag-card-img-wrapper.combined img {
+    width: 100%;
+    flex: 0 0 100%;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-wrapper.combined img {
+    order: 2;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-label.left,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-image .ekwa-bag-card-img-label.left,
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-label.right,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-image .ekwa-bag-card-img-label.right {
+    position: static;
+    display: block;
+    flex: 0 0 50%;
+    text-align: center;
+    background: transparent;
+    color: var(--ekwa-text);
+    padding: 8px 0;
+    border-radius: 0;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    width: auto;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-label.left {
+    order: 0;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-label.right {
+    order: 1;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-image .ekwa-bag-card-img-label.right,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-image .ekwa-bag-card-img-label.right {
+    color: var(--ekwa-accent);
+    font-weight: 700;
+}
+
 /* Separator Line */
 .ekwa-bag-card-separator {
     height: 3px;
