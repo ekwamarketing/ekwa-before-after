@@ -20,8 +20,17 @@
     box-sizing: border-box;
 }
 
+/* The gallery uses the site's own typography - form controls do not inherit
+   the font by default, so they are pulled in explicitly. */
+.ekwa-bag-wrapper button,
+.ekwa-bag-wrapper select,
+.ekwa-bag-wrapper input,
+.ekwa-bag-wrapper textarea {
+    font-family: inherit;
+}
+
 .ekwa-bag-wrapper {
-    font-family: 'Poppins', sans-serif;
+    font-family: inherit;
     background: var(--ekwa-bg);
     color: var(--ekwa-text);
     line-height: 1.6;
@@ -34,7 +43,7 @@
 }
 
 .ekwa-bag-header h2 {
-    font-family: 'Libre Baskerville', serif;
+    font-family: inherit;
     font-size: clamp(2rem, 5vw, 3rem);
     font-weight: 400;
     margin-bottom: 12px;
@@ -164,6 +173,11 @@
 
 /* Results Info */
 .ekwa-bag-results-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
     text-align: center;
     padding: 10px 40px 30px;
     font-size: 0.85rem;
@@ -175,7 +189,9 @@
 }
 
 .ekwa-bag-clear-btn {
-    margin-left: 15px;
+    display: none;
+    align-items: center;
+    gap: 6px;
     padding: 6px 14px;
     background: transparent;
     border: 1px solid var(--ekwa-border);
@@ -185,11 +201,10 @@
     color: var(--ekwa-text-soft);
     cursor: pointer;
     transition: all 0.3s ease;
-    display: none;
 }
 
 .ekwa-bag-clear-btn.visible {
-    display: inline-block;
+    display: inline-flex;
 }
 
 .ekwa-bag-clear-btn:hover {
@@ -200,11 +215,18 @@
 /* Card Grid */
 .ekwa-bag-card-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--ekwa-bag-cards-per-row, 3), 1fr);
+    /* Cards take their natural height: a case with a long description must
+       not stretch the cases beside it into blank white space. */
+    align-items: start;
     gap: 30px;
     padding: 0 40px 60px;
     max-width: 1400px;
     margin: 0 auto;
+}
+
+.ekwa-bag-card-grid > * {
+    min-width: 0;
 }
 
 /* Masonry Grid - used when combined images have variable heights */
@@ -404,7 +426,7 @@
 }
 
 .ekwa-bag-card-title {
-    font-family: 'Libre Baskerville', serif;
+    font-family: inherit;
     font-size: 1.15rem;
     margin-bottom: 8px;
     line-height: 1.4;
@@ -522,7 +544,7 @@
 }
 
 .ekwa-bag-modal-title {
-    font-family: 'Libre Baskerville', serif;
+    font-family: inherit;
     font-size: 1.5rem;
     line-height: 1.3;
     color: var(--ekwa-text);
@@ -752,6 +774,9 @@
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.3s ease;
+    font: inherit;
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 .ekwa-bag-modal-thumb:hover {
@@ -829,7 +854,7 @@
 }
 
 .ekwa-bag-empty-state h3 {
-    font-family: 'Libre Baskerville', serif;
+    font-family: inherit;
     font-size: 1.3rem;
     margin-bottom: 8px;
     color: var(--ekwa-text);
@@ -863,7 +888,7 @@
 /* Responsive */
 @media (max-width: 1200px) {
     .ekwa-bag-card-grid {
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     }
     .ekwa-bag-card-grid.ekwa-bag-masonry-grid {
         column-count: 2;
@@ -876,7 +901,7 @@
     }
 
     .ekwa-bag-card-grid {
-        grid-template-columns: repeat(2, 1fr) !important;
+        grid-template-columns: repeat(2, 1fr);
     }
     .ekwa-bag-card-grid.ekwa-bag-masonry-grid {
         column-count: 2;
@@ -892,7 +917,7 @@
     .ekwa-bag-card-grid {
         padding: 0 20px 40px;
         gap: 20px;
-        grid-template-columns: 1fr !important;
+        grid-template-columns: 1fr;
     }
     .ekwa-bag-card-grid.ekwa-bag-masonry-grid {
         column-count: 1;
@@ -909,8 +934,12 @@
     .ekwa-bag-mfilter-dropdown .ekwa-bag-tag-group .ekwa-bag-sub-tag-btn {
         display: none;
     }
+    .ekwa-bag-mfilter-dropdown .ekwa-bag-select-wrap,
     .ekwa-bag-mfilter-dropdown .ekwa-bag-tag-select {
         display: block;
+    }
+    .ekwa-bag-mfilter-dropdown .ekwa-bag-select-wrap .ekwa-bag-tag-select {
+        max-width: none;
     }
 
     /* Horizontal scroll: tags in a single non-wrapping row */
@@ -955,11 +984,11 @@
     }
 }
 
-/* Animations */
-.ekwa-bag-stacked-card,
-.ekwa-bag-sidebyside-card,
-.ekwa-bag-overlay-card,
-.ekwa-bag-minimal-card {
+/* Animations
+   The entrance animation uses the independent `translate` property so that
+   `transform` stays free for hover effects - an animation with
+   `fill-mode: forwards` would otherwise win over the :hover rule. */
+.ekwa-bag-case-card {
     animation: ekwa-bag-cardSlideUp 0.5s ease forwards;
     opacity: 0;
 }
@@ -967,11 +996,23 @@
 @keyframes ekwa-bag-cardSlideUp {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        translate: 0 20px;
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        translate: 0 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ekwa-bag-case-card {
+        animation-duration: 0.01ms;
+        animation-delay: 0ms !important;
+    }
+    .ekwa-bag-wrapper *,
+    .ekwa-bag-wrapper *::before,
+    .ekwa-bag-wrapper *::after {
+        transition-duration: 0.01ms !important;
     }
 }
 
@@ -1001,10 +1042,6 @@
 .ekwa-bag-sidebyside-card .ekwa-bag-card-img-wrapper {
     position: relative;
     overflow: hidden;
-}
-
-.ekwa-bag-sidebyside-card .ekwa-bag-card-img-wrapper:first-child {
-    border-right: 2px solid var(--ekwa-accent);
 }
 
 .ekwa-bag-sidebyside-card .ekwa-bag-card-img-wrapper img {
@@ -1048,7 +1085,7 @@
 }
 
 .ekwa-bag-sidebyside-card .ekwa-bag-card-title {
-    font-family: 'Libre Baskerville', serif;
+    font-family: inherit;
     font-size: 1.05rem;
     margin-bottom: 6px;
     line-height: 1.4;
@@ -1176,7 +1213,7 @@
 }
 
 .ekwa-bag-overlay-card .ekwa-bag-card-title {
-    font-family: 'Libre Baskerville', serif;
+    font-family: inherit;
     font-size: 1.15rem;
     margin-bottom: 8px;
     line-height: 1.4;
@@ -1281,7 +1318,7 @@
 }
 
 .ekwa-bag-minimal-card .ekwa-bag-card-title {
-    font-family: 'Poppins', sans-serif;
+    font-family: inherit;
     font-size: 1rem;
     font-weight: 600;
     margin-bottom: 6px;
@@ -1342,14 +1379,934 @@
     .ekwa-bag-sidebyside-card .ekwa-bag-card-images {
         grid-template-columns: 1fr;
     }
-    
-    .ekwa-bag-sidebyside-card .ekwa-bag-card-img-wrapper:first-child {
-        border-right: none;
-        border-bottom: 2px solid var(--ekwa-accent);
-    }
-    
+
     /* Overlay card adjustments */
     .ekwa-bag-overlay-card .ekwa-bag-card-images::after {
         content: 'Tap to see after';
     }
+}
+
+/* =============================================
+   LAYOUT SHELL
+   (neutral by default - only the sidebar filter
+   style turns it into a two-column layout)
+   ============================================= */
+.ekwa-bag-layout {
+    display: block;
+}
+
+.ekwa-bag-main {
+    min-width: 0;
+}
+
+/* Shared bits used by the tag buttons */
+.ekwa-bag-tag-btn,
+.ekwa-bag-sub-tag-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    line-height: 1.2;
+}
+
+.ekwa-bag-sub-tag-btn .ekwa-bag-tag-count {
+    font-size: 0.7rem;
+    opacity: 0.55;
+}
+
+.ekwa-bag-tag-btn:focus-visible,
+.ekwa-bag-sub-tag-btn:focus-visible,
+.ekwa-bag-clear-btn:focus-visible,
+.ekwa-bag-case-card:focus-visible,
+.ekwa-bag-tag-select:focus-visible,
+.ekwa-bag-modal-thumb:focus-visible,
+.ekwa-bag-modal-nav-btn:focus-visible,
+.ekwa-bag-modal-close:focus-visible,
+.ekwa-bag-compare-handle:focus-visible {
+    outline: 2px solid var(--ekwa-accent-dark);
+    outline-offset: 3px;
+}
+
+/* Select field wrapper (shared by every filter style) */
+.ekwa-bag-select-wrap {
+    position: relative;
+    display: none;
+    width: 100%;
+    max-width: 360px;
+}
+
+/* The chevron is the inline SVG background on .ekwa-bag-tag-select, so the
+   select never depends on an icon font being present. */
+
+/* =============================================
+   FILTER STYLE: DROPDOWN (select boxes)
+   ============================================= */
+.ekwa-bag-filter-style-dropdown .ekwa-bag-filter-section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 18px;
+    max-width: 780px;
+    padding: 22px 26px;
+    margin: 30px auto 0;
+    background: var(--ekwa-card-bg);
+    border: 1px solid var(--ekwa-border);
+    border-radius: 16px;
+    box-shadow: var(--ekwa-shadow);
+}
+
+.ekwa-bag-filter-style-dropdown .ekwa-bag-filter-row {
+    flex: 1 1 260px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 9px;
+    margin-bottom: 0;
+}
+
+/* The "Refine" row only exists when the category has sub categories */
+.ekwa-bag-filter-style-dropdown .ekwa-bag-sub-tags {
+    display: none;
+}
+
+.ekwa-bag-filter-style-dropdown .ekwa-bag-sub-tags.visible {
+    display: flex;
+}
+
+.ekwa-bag-filter-style-dropdown .ekwa-bag-sub-tags .ekwa-bag-tag-group {
+    display: block;
+}
+
+.ekwa-bag-filter-style-dropdown .ekwa-bag-filter-label {
+    text-align: left;
+}
+
+/* Hide the buttons, show the native selects */
+.ekwa-bag-filter-style-dropdown .ekwa-bag-tag-btn,
+.ekwa-bag-filter-style-dropdown .ekwa-bag-sub-tag-btn {
+    display: none;
+}
+
+.ekwa-bag-filter-style-dropdown .ekwa-bag-select-wrap {
+    display: block;
+    max-width: none;
+}
+
+.ekwa-bag-filter-style-dropdown .ekwa-bag-tag-select {
+    display: block;
+    width: 100%;
+    max-width: none;
+    padding: 13px 42px 13px 16px;
+    background-position: right 14px center;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.ekwa-bag-filter-style-dropdown .ekwa-bag-tag-select:hover {
+    border-color: var(--ekwa-accent);
+}
+
+.ekwa-bag-filter-style-dropdown .ekwa-bag-tag-select:focus {
+    border-color: var(--ekwa-accent);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+    outline: none;
+}
+
+
+/* =============================================
+   FILTER STYLE: TABS (underlined)
+   ============================================= */
+.ekwa-bag-filter-style-tabs .ekwa-bag-filter-row:first-child {
+    gap: 0;
+    border-bottom: 1px solid var(--ekwa-border);
+    padding-bottom: 0;
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-filter-row:first-child .ekwa-bag-filter-label {
+    display: none;
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-main-tags {
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-tag-btn {
+    position: relative;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 14px 20px;
+    margin-bottom: -1px;
+    color: var(--ekwa-text-soft);
+    font-size: 0.9rem;
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-tag-btn::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 2px;
+    background: var(--ekwa-accent);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-tag-btn:hover {
+    background: transparent;
+    color: var(--ekwa-text);
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-tag-btn:hover::after {
+    transform: scaleX(0.4);
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-tag-btn.active {
+    background: transparent;
+    color: var(--ekwa-text);
+    font-weight: 600;
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-tag-btn.active::after {
+    transform: scaleX(1);
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-tag-count {
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: var(--ekwa-bg);
+    font-size: 0.68rem;
+    opacity: 1;
+    color: var(--ekwa-text-soft);
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-tag-btn.active .ekwa-bag-tag-count {
+    background: var(--ekwa-accent);
+    color: #fff;
+}
+
+.ekwa-bag-filter-style-tabs .ekwa-bag-sub-tags {
+    padding-top: 18px;
+}
+
+/* =============================================
+   FILTER STYLE: SIDEBAR
+   ============================================= */
+@media (min-width: 901px) {
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-layout {
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr);
+        gap: 34px;
+        align-items: start;
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 34px 40px 0;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-filter-section {
+        position: sticky;
+        top: 30px;
+        max-width: none;
+        margin: 0;
+        padding: 22px;
+        background: var(--ekwa-card-bg);
+        border: 1px solid var(--ekwa-border);
+        border-radius: 16px;
+        box-shadow: var(--ekwa-shadow);
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-filter-row {
+        display: block;
+        margin-bottom: 0;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-filter-label {
+        display: block;
+        margin-bottom: 12px;
+        text-align: left;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-tag-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-tag-btn {
+        justify-content: space-between;
+        width: 100%;
+        padding: 11px 14px;
+        background: transparent;
+        border: none;
+        border-radius: 9px;
+        text-align: left;
+        font-size: 0.88rem;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-tag-btn:hover {
+        background: var(--ekwa-bg);
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-tag-btn.active {
+        background: var(--ekwa-accent);
+        color: #fff;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-tag-count {
+        opacity: 0.75;
+        font-size: 0.72rem;
+    }
+
+    /* The row rule above would otherwise reveal the empty "Refine" block */
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-sub-tags:not(.visible) {
+        display: none;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-sub-tags {
+        margin-top: 18px;
+        padding-top: 18px;
+        border-top: 1px solid var(--ekwa-border);
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-sub-tags.visible {
+        display: block;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-sub-tags .ekwa-bag-tag-group {
+        gap: 6px;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-sub-tag-btn {
+        justify-content: space-between;
+        width: 100%;
+        text-align: left;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-results-info {
+        justify-content: flex-start;
+        padding: 0 0 22px;
+    }
+
+    .ekwa-bag-filter-style-sidebar .ekwa-bag-card-grid {
+        padding: 0 0 60px;
+        gap: 24px;
+    }
+}
+
+/* =============================================
+   CARD DESIGN: COMPARISON SLIDER
+   ============================================= */
+.ekwa-bag-slider-card {
+    background: var(--ekwa-card-bg);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--ekwa-shadow);
+    cursor: pointer;
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
+}
+
+.ekwa-bag-slider-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--ekwa-shadow-hover);
+}
+
+.ekwa-bag-compare-images {
+    display: block;
+}
+
+.ekwa-bag-compare {
+    --ekwa-compare-pos: 50%;
+    position: relative;
+    overflow: hidden;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    background: #f2f0ed;
+}
+
+.ekwa-bag-compare img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.ekwa-bag-compare-base {
+    position: relative;
+    z-index: 1;
+}
+
+.ekwa-bag-compare-clip {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    clip-path: inset(0 calc(100% - var(--ekwa-compare-pos)) 0 0);
+}
+
+.ekwa-bag-compare-clip img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ekwa-bag-compare-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--ekwa-compare-pos);
+    z-index: 3;
+    width: 2px;
+    margin-left: -1px;
+    background: #fff;
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+}
+
+.ekwa-bag-compare-handle {
+    position: absolute;
+    top: 50%;
+    left: var(--ekwa-compare-pos);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin: -21px 0 0 -21px;
+    padding: 0;
+    background: #fff;
+    border: none;
+    border-radius: 50%;
+    color: var(--ekwa-accent-dark);
+    font-size: 0.85rem;
+    cursor: ew-resize;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.ekwa-bag-compare-handle:hover {
+    transform: scale(1.08);
+    background: var(--ekwa-accent);
+    color: #fff;
+}
+
+/* Glide back to centre only when the pointer is not dragging */
+.ekwa-bag-compare:not(.is-dragging) .ekwa-bag-compare-clip {
+    transition: clip-path 0.35s ease;
+}
+
+.ekwa-bag-compare:not(.is-dragging) .ekwa-bag-compare-divider,
+.ekwa-bag-compare:not(.is-dragging) .ekwa-bag-compare-handle {
+    transition: left 0.35s ease, transform 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.ekwa-bag-slider-card .ekwa-bag-card-img-label {
+    z-index: 5;
+    top: 12px;
+}
+
+.ekwa-bag-slider-card .ekwa-bag-card-img-label.left {
+    left: 12px;
+    right: auto;
+}
+
+.ekwa-bag-slider-card .ekwa-bag-card-img-label.right {
+    left: auto;
+    right: 12px;
+    background: var(--ekwa-accent);
+    color: #fff;
+}
+
+.ekwa-bag-slider-card .ekwa-bag-card-content {
+    padding: 20px;
+}
+
+.ekwa-bag-slider-card .ekwa-bag-card-title {
+    font-family: inherit;
+    font-size: 1.15rem;
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.ekwa-bag-slider-card .ekwa-bag-card-desc {
+    font-size: 0.85rem;
+    color: var(--ekwa-text-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.ekwa-bag-slider-card .ekwa-bag-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 15px;
+    border-top: 1px solid var(--ekwa-border);
+}
+
+/* =============================================
+   CARD DESIGN: DIAGONAL SPLIT
+   ============================================= */
+.ekwa-bag-diagonal-card {
+    background: var(--ekwa-card-bg);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--ekwa-shadow);
+    cursor: pointer;
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
+}
+
+.ekwa-bag-diagonal-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--ekwa-shadow-hover);
+}
+
+.ekwa-bag-diagonal-images {
+    display: block;
+}
+
+.ekwa-bag-diagonal-frame {
+    position: relative;
+    overflow: hidden;
+    background: #f2f0ed;
+}
+
+.ekwa-bag-diagonal-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* The seam is drawn with drop-shadow, which traces the clipped outline.
+   The filter has to sit on the parent: a filter on the same element as the
+   clip-path would be clipped away with it. */
+.ekwa-bag-diagonal-clip {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(-3px 0 0 rgba(255, 255, 255, 0.92));
+}
+
+.ekwa-bag-diagonal-clip img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+    transition: clip-path 0.55s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.ekwa-bag-diagonal-card:hover .ekwa-bag-diagonal-clip img {
+    clip-path: polygon(22% 0, 100% 0, 100% 100%, 2% 100%);
+}
+
+.ekwa-bag-diagonal-card .ekwa-bag-card-img-label {
+    z-index: 3;
+    bottom: 14px;
+    top: auto;
+}
+
+.ekwa-bag-diagonal-card .ekwa-bag-card-img-label.left {
+    left: 14px;
+    right: auto;
+}
+
+.ekwa-bag-diagonal-card .ekwa-bag-card-img-label.right {
+    left: auto;
+    right: 14px;
+    background: var(--ekwa-accent);
+    color: #fff;
+}
+
+.ekwa-bag-diagonal-card .ekwa-bag-card-content {
+    padding: 20px;
+}
+
+.ekwa-bag-diagonal-card .ekwa-bag-card-title {
+    font-family: inherit;
+    font-size: 1.15rem;
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.ekwa-bag-diagonal-card .ekwa-bag-card-desc {
+    font-size: 0.85rem;
+    color: var(--ekwa-text-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.ekwa-bag-diagonal-card .ekwa-bag-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 15px;
+    border-top: 1px solid var(--ekwa-border);
+}
+
+/* =============================================
+   CARD DESIGN: POLAROID
+   ============================================= */
+.ekwa-bag-polaroid-card {
+    background: #fff;
+    padding: 14px 14px 0;
+    border-radius: 3px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.13);
+    cursor: pointer;
+    rotate: -0.7deg;
+    transition: transform 0.4s ease, box-shadow 0.4s ease, rotate 0.4s ease;
+}
+
+.ekwa-bag-card-grid > .ekwa-bag-polaroid-card:nth-child(even) {
+    rotate: 0.8deg;
+}
+
+.ekwa-bag-polaroid-card:hover {
+    rotate: 0deg;
+    transform: translateY(-10px) scale(1.015);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
+    z-index: 2;
+}
+
+.ekwa-bag-polaroid-card .ekwa-bag-card-images {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: #efece7;
+}
+
+.ekwa-bag-polaroid-card .ekwa-bag-card-img-wrapper img {
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    height: 100%;
+}
+
+.ekwa-bag-polaroid-card .ekwa-bag-card-separator {
+    display: none;
+}
+
+.ekwa-bag-polaroid-card .ekwa-bag-card-img-label {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    right: auto;
+    padding: 3px 9px;
+    font-size: 0.55rem;
+    letter-spacing: 1px;
+}
+
+.ekwa-bag-polaroid-card .ekwa-bag-card-content {
+    padding: 18px 6px 20px;
+    text-align: center;
+}
+
+.ekwa-bag-polaroid-card .ekwa-bag-card-title {
+    font-family: inherit;
+    font-style: italic;
+    font-size: 1.05rem;
+    margin-bottom: 6px;
+}
+
+.ekwa-bag-polaroid-card .ekwa-bag-card-desc {
+    font-size: 0.8rem;
+    color: var(--ekwa-text-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.ekwa-bag-polaroid-card .ekwa-bag-card-footer {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--ekwa-border);
+}
+
+/* Combined images keep a single full-width frame */
+.ekwa-bag-polaroid-card .ekwa-bag-combined-image .ekwa-bag-card-img-wrapper img {
+    aspect-ratio: auto;
+    height: auto;
+}
+
+/* =============================================
+   CARD DESIGN: SPOTLIGHT (immersive)
+   ============================================= */
+.ekwa-bag-spotlight-card {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #111;
+    box-shadow: var(--ekwa-shadow);
+    cursor: pointer;
+    transition: transform 0.45s ease, box-shadow 0.45s ease;
+}
+
+.ekwa-bag-spotlight-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--ekwa-shadow-hover);
+}
+
+.ekwa-bag-spotlight-images {
+    display: block;
+}
+
+.ekwa-bag-spotlight-frame {
+    position: relative;
+    overflow: hidden;
+}
+
+.ekwa-bag-spotlight-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* A fixed ratio keeps room for the overlaid title block and lines the
+   cards up evenly, since the text sits on top of the image. */
+.ekwa-bag-spotlight-hero {
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    height: 100%;
+    transition: transform 0.7s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.ekwa-bag-spotlight-card:hover .ekwa-bag-spotlight-hero {
+    transform: scale(1.07);
+}
+
+.ekwa-bag-spotlight-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0) 68%);
+    pointer-events: none;
+}
+
+.ekwa-bag-spotlight-inset {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 3;
+    width: 30%;
+    max-width: 140px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    transition: transform 0.45s ease;
+}
+
+.ekwa-bag-spotlight-card:hover .ekwa-bag-spotlight-inset {
+    transform: scale(1.06) rotate(-1.5deg);
+}
+
+.ekwa-bag-spotlight-inset img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    height: 100%;
+}
+
+.ekwa-bag-spotlight-card .ekwa-bag-card-img-label.inset {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 3px 4px;
+    border-radius: 0;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.62);
+    color: #fff;
+    font-size: 0.52rem;
+    letter-spacing: 1px;
+}
+
+.ekwa-bag-spotlight-card .ekwa-bag-card-img-label.right {
+    top: 16px;
+    left: auto;
+    right: 16px;
+    z-index: 3;
+    background: var(--ekwa-accent);
+    color: #fff;
+}
+
+.ekwa-bag-spotlight-card .ekwa-bag-card-content {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    padding: 22px 22px 20px;
+    color: #fff;
+}
+
+.ekwa-bag-spotlight-card .ekwa-bag-card-title {
+    font-family: inherit;
+    font-size: 1.1rem;
+    margin-bottom: 6px;
+    color: #fff;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.ekwa-bag-spotlight-card .ekwa-bag-card-desc {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.82);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.ekwa-bag-spotlight-card .ekwa-bag-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.ekwa-bag-spotlight-card .ekwa-bag-card-views,
+.ekwa-bag-spotlight-card .ekwa-bag-card-action {
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.ekwa-bag-spotlight-card .ekwa-bag-card-views i {
+    color: var(--ekwa-accent);
+}
+
+/* Combined image: no inset thumbnail, so add the scrim to the image wrapper */
+.ekwa-bag-spotlight-card.ekwa-bag-combined-card .ekwa-bag-card-images {
+    position: relative;
+}
+
+.ekwa-bag-spotlight-card.ekwa-bag-combined-card .ekwa-bag-card-images::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.3) 40%, rgba(0, 0, 0, 0) 70%);
+    pointer-events: none;
+}
+
+/* =============================================
+   RESPONSIVE: new designs + filter styles
+   ============================================= */
+@media (max-width: 900px) {
+    .ekwa-bag-filter-style-dropdown .ekwa-bag-filter-section {
+        margin-left: 20px;
+        margin-right: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .ekwa-bag-filter-style-tabs .ekwa-bag-main-tags {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        justify-content: flex-start;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .ekwa-bag-filter-style-tabs .ekwa-bag-tag-btn {
+        flex: 0 0 auto;
+        padding: 12px 14px;
+    }
+
+    .ekwa-bag-compare-handle {
+        width: 36px;
+        height: 36px;
+        margin: -18px 0 0 -18px;
+    }
+
+    .ekwa-bag-spotlight-inset {
+        width: 34%;
+        top: 12px;
+        left: 12px;
+    }
+
+    .ekwa-bag-spotlight-card .ekwa-bag-card-content {
+        padding: 18px 16px 16px;
+    }
+
+    .ekwa-bag-polaroid-card,
+    .ekwa-bag-card-grid > .ekwa-bag-polaroid-card:nth-child(even) {
+        rotate: 0deg;
+    }
+
+    /* The dropdown filter style is already a select on mobile, so the
+       mobile-filter-style classes must not hide it again. */
+    .ekwa-bag-filter-style-dropdown .ekwa-bag-select-wrap {
+        display: block;
+    }
+
+    .ekwa-bag-filter-style-dropdown .ekwa-bag-tag-btn,
+    .ekwa-bag-filter-style-dropdown .ekwa-bag-sub-tag-btn {
+        display: none;
+    }
+}
+
+/* =============================================
+   TRANSPARENT GALLERY BACKGROUND
+   Without the tinted panel the outer gutters only indent the gallery
+   from the theme's own content width, so they are dropped too.
+   ============================================= */
+.ekwa-bag-wrapper.ekwa-bag-bg-transparent {
+    background: transparent;
+}
+
+.ekwa-bag-bg-transparent .ekwa-bag-card-grid {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.ekwa-bag-bg-transparent:not(.ekwa-bag-filter-style-dropdown):not(.ekwa-bag-filter-style-sidebar) .ekwa-bag-filter-section {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.ekwa-bag-bg-transparent .ekwa-bag-results-info {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+@media (min-width: 901px) {
+    .ekwa-bag-bg-transparent.ekwa-bag-filter-style-sidebar .ekwa-bag-layout {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+@media (max-width: 600px) {
+    .ekwa-bag-bg-transparent .ekwa-bag-card-grid {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .ekwa-bag-bg-transparent .ekwa-bag-filter-style-dropdown .ekwa-bag-filter-section {
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
+/* Cards keep their own surface even when the gallery behind them is clear */
+.ekwa-bag-bg-transparent .ekwa-bag-modal-desc,
+.ekwa-bag-bg-transparent .ekwa-bag-modal-thumb,
+.ekwa-bag-bg-transparent .ekwa-bag-modal-footer {
+    background: var(--ekwa-bg);
 }

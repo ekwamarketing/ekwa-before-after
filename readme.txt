@@ -2,8 +2,8 @@
 Contributors: ekwa
 Tags: before after, gallery, dental, medical, transformations, portfolio
 Requires at least: 5.0
-Tested up to: 6.4
-Stable tag: 1.0.0
+Tested up to: 6.7
+Stable tag: 1.3.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -82,10 +82,36 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 
 == Changelog ==
 
+= 1.3.0 =
+* New Performance tab: inline CSS, delay JavaScript until user interaction, lazy loading (native or lazysizes markup), and a built-in lazysizes-compatible fallback loader
+* Google Fonts and the Font Awesome CDN are no longer loaded at all: the gallery inherits the site font and uses the Font Awesome the theme already provides
+* Gallery assets are queued only on pages that use a shortcode, with a new ekwa_bag_load_assets filter for page builders
+* Redesigned plugin dashboard with stats, shortcode cards, recent cases and a delivery summary
+* Gallery background is now transparent by default and drops its outer gutters; untick "Transparent background" in the Gallery tab to restore the tinted panel
+* Cards now size to their own content, so a case with a long description no longer stretches the cases beside it into blank space
+* New "Show Description on Cards" option to keep descriptions in the modal only
+* Removed the accent divider line between the two images in the Side by Side design
+* New card designs: Comparison Slider (draggable wipe), Diagonal Split, Spotlight, and Polaroid
+* New Category Filter Style setting: Tag Pills, Select Box, Underlined Tabs, or Sidebar
+* Visual design pickers in the Gallery settings tab replace the plain dropdowns
+* New `design`, `filter` and `columns` shortcode attributes for per-gallery overrides
+* Several galleries can now be used on one page, each with its own filter state
+* Sub-category filters now show case counts and hide empty categories
+* Fixed: case data and unpublished posts were being dumped into the page source
+* Fixed: `show_filter="no"` left the gallery grid empty
+* Fixed: card hover lift never applied because the entrance animation overrode it
+* Fixed: gallery rendering wrote several log lines per image on every page view
+* Fixed: plugin header version did not match the internal version constant
+* Fixed: importing settings wiped carousel and gallery settings not present in the file
+* Added keyboard support and focus handling for cards and the modal lightbox
+
 = 1.0.0 =
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Adds four new card designs and a category filter style setting, and fixes a debug dump that exposed case data in the page source.
 
 = 1.0.0 =
 Initial release of EKWA Before After Gallery.

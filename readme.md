@@ -12,8 +12,9 @@ A beautiful, modern, and highly customizable before-and-after gallery plugin for
 ## Features
 
 - **Two Display Modes**: Full filterable gallery (`[ekwa_gallery]`) and compact category carousel (`[ekwa_category_carousel]`)
-- **Multiple Card Designs**: Stacked, Side-by-Side, Overlay, and Minimal layouts
-- **Multi-Level Filtering**: Hierarchical categories and subcategories with clickable filter tabs
+- **Nine Card Designs**: Stacked, Side-by-Side, Comparison Slider, Diagonal Split, Spotlight, Polaroid, Overlay, Minimal, and Masonry layouts
+- **Four Category Filter Styles**: Tag pills, select boxes, underlined tabs, or a sticky sidebar
+- **Multi-Level Filtering**: Hierarchical categories and subcategories with live case counts
 - **Multiple Image Sets per Case**: Add multiple before/after angle pairs per case
 - **Flexible Image Upload**: Upload before and after as two separate images, or as one combined side-by-side image
 - **Modal Lightbox**: Full-screen lightbox with case title, description, thumbnail strip, and prev/next navigation
@@ -27,7 +28,9 @@ A beautiful, modern, and highly customizable before-and-after gallery plugin for
 - **Settings Import/Export**: Export your settings as JSON and import them on another site
 - **Auto-Updates**: Pulls plugin updates directly from GitHub — no manual zip uploads needed
 - **Responsive Design**: Fully mobile-friendly across all screen sizes
-- **Lightweight & Fast**: No jQuery dependencies on the frontend; scripts load only on pages that use the shortcodes
+- **Performance Controls**: Assets load only on pages that use a shortcode, no webfont or icon-font requests, plus optional inline CSS, delayed JavaScript and lazy loading (native or lazysizes)
+- **Uses Your Theme's Typography**: The gallery inherits the site font and relies on the Font Awesome your theme already loads — no Google Fonts or CDN requests
+- **Lightweight & Fast**: No jQuery dependencies on the frontend
 
 ---
 
@@ -54,8 +57,13 @@ Displays all cases in a filterable grid.
 |---|---|---|
 | `category` | *(empty)* | Filter by category slug. Leave empty to show all. |
 | `limit` | `-1` | Maximum number of cases to display. `-1` = all. |
-| `columns` | `3` | Number of columns in the grid (overridden by the Cards Per Row setting). |
-| `show_filter` | `yes` | Show or hide the category filter tabs (`yes` / `no`). |
+| `columns` | *(from settings)* | Number of columns in the grid (1–6). Overrides the Cards Per Row setting for this gallery only. |
+| `design` | *(from settings)* | Card design for this gallery only: `stacked`, `side-by-side`, `slider`, `diagonal`, `spotlight`, `polaroid`, `overlay`, `minimal`, `masonry`. |
+| `filter` | *(from settings)* | Category filter style for this gallery only: `tags`, `dropdown`, `tabs`, `sidebar`. |
+| `show_filter` | `yes` | Show or hide the category filter (`yes` / `no`). |
+
+Multiple `[ekwa_gallery]` shortcodes can be placed on the same page — each keeps its own
+filter state, design, and column count.
 
 **Examples:**
 
@@ -124,16 +132,43 @@ A **Reset to Defaults** button restores all colors to the original values.
 
 | Setting | Options | Description |
 |---|---|---|
-| Card Design | Stacked / Side by Side / Overlay / Minimal | Controls how before/after images are shown on cards |
+| Card Design | 9 visual designs (see below) | Controls how before/after images are shown on cards |
+| Category Filter Style | Tag Pills / Select Box / Underlined Tabs / Sidebar | How visitors choose a category on desktop |
 | Cards Per Row | 1–6 | Number of cards per row in the gallery grid |
 | Upload Mode | Single combined image / Separate images | When enabled, one image containing both before and after (side-by-side) is uploaded per set instead of two separate images |
 | Show Before/After Labels | On / Off | Toggles the "Before" and "After" overlay labels on images in cards and the modal |
+| Label Position | Overlay corners / Above / Below | Where the Before and After labels sit relative to the image |
+| Show Case Title | On / Off | Toggles the case title on cards and in the modal |
+| Show Description on Cards | On / Off | Turn off to keep descriptions in the modal only. Cards always size to their own content, so one long description never stretches the cards beside it |
+| Transparent Background | On / Off | On by default: the gallery blends into the page and drops its outer gutters. Turn off to restore the tinted panel using the Background Color from the Colors tab |
+| Mobile Category Filter | Dropdown / Horizontal Scroll / Compact Pills / Stacked | How the filter collapses at 600px and below |
 
 **Card Design options:**
-- **Stacked** — Before image on top, After image below (default)
-- **Side by Side** — Before and After shown horizontally next to each other
-- **Overlay** — Single image card; hovering reveals the After image
-- **Minimal** — Clean single image card with no overlay effect
+
+| Design | Description |
+|---|---|
+| **Stacked** | Before image on top, After image below (default) |
+| **Side by Side** | Before and After shown horizontally next to each other |
+| **Comparison Slider** | One frame with a draggable handle that wipes between Before and After. Follows the mouse on hover, supports touch drag, and arrow keys when focused |
+| **Diagonal Split** | Before and After joined by an angled seam that opens up on hover |
+| **Spotlight** | Full-bleed After shot with the Before as an inset thumbnail and the title over a gradient scrim |
+| **Polaroid** | Printed-photo frame with a slight tilt that straightens on hover |
+| **Overlay** | Single image card; hovering cross-fades to the After image |
+| **Minimal** | Clean single image card with no overlay effect |
+| **Masonry** | Variable-height columns. Requires "Upload Before/After as Single Combined Image" |
+
+The Comparison Slider, Diagonal Split and Spotlight designs overlay the two images in one
+frame, so before/after pairs should share a similar aspect ratio. Cases uploaded as a single
+combined image fall back to the standard combined layout for those three designs.
+
+**Category Filter Style options:**
+
+| Style | Description |
+|---|---|
+| **Tag Pills** | Rounded category buttons with case counts (default) |
+| **Select Box** | Category and Refine dropdowns inside a filter bar — the most compact option and the best fit for long category lists |
+| **Underlined Tabs** | Flat tab bar with an accent underline on the active category |
+| **Sidebar** | Sticky vertical category list beside the grid; collapses above the grid below 900px |
 
 ---
 
@@ -156,6 +191,39 @@ A visual builder that lets you pick category, limits, responsive slides per view
 | Show Title | On | Display a heading above the carousel |
 | Title Text | `Before & After Results` | The heading text shown above the carousel |
 | Custom Card Template | Off | Enable a custom HTML/Twig-style template for carousel cards |
+
+---
+
+### Performance Tab
+
+Everything here is off by default, so nothing changes until you switch it on.
+
+**Always on:**
+
+- The gallery CSS and JavaScript are only queued on pages that contain `[ekwa_gallery]` or `[ekwa_category_carousel]`. Every other page loads nothing from this plugin.
+- No webfonts and no icon fonts are requested. The gallery inherits the site's typography, and icons use the Font Awesome your theme already loads.
+
+If a page builder stores content outside `post_content`, force the assets on with the `ekwa_bag_load_assets` filter:
+
+```php
+add_filter('ekwa_bag_load_assets', function ($load, $tag) {
+    return $load || is_page('smile-gallery');
+}, 10, 2);
+```
+
+| Setting | Options | Description |
+|---|---|---|
+| Inline CSS | Off / On | Prints the gallery stylesheet inline instead of loading a file, removing a render-blocking request at the cost of a larger, non-cacheable HTML document |
+| Delay JavaScript | Off / On | Loads the gallery script on the first mouse move, scroll, click, tap, key press or wheel event. A gallery already inside the viewport on load starts immediately, so an above-the-fold gallery never sits empty |
+| Image Lazy Loading | Native / lazysizes / Off | Native uses `loading="lazy"`. lazysizes outputs `class="lazyload"` + `data-src` so gallery images go through the same loader as the rest of your site. Applies to gallery cards; carousel slides always load normally |
+| lazysizes Fallback | On / Off | Inlines a ~1 KB IntersectionObserver loader that reads the same lazysizes markup. It checks for `window.lazySizes` first and does nothing when your theme already provides it |
+
+### Fonts and icons
+
+The gallery sets `font-family: inherit` throughout, so headings and body text pick up the
+theme's typography automatically. Icons are Font Awesome classes (`fas fa-…`) and rely on the
+theme loading Font Awesome — the plugin never enqueues it. If a page shows the gallery without
+Font Awesome present, the icons are simply absent; nothing else is affected.
 
 ---
 

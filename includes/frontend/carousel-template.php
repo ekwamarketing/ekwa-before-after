@@ -21,6 +21,10 @@ $carousel_title_text = isset($carousel_settings['title_text']) ? $carousel_setti
 <?php
 $custom_tpl_enabled = isset($carousel_settings['custom_card_template_enabled']) ? $carousel_settings['custom_card_template_enabled'] : 0;
 $wrapper_class = 'ekwa-bag-carousel-wrapper' . ($custom_tpl_enabled ? ' ekwa-bag-custom-tpl' : '');
+
+// Emits the colour variables once per request; covers carousels rendered
+// outside post_content, where the wp_head hook does not fire.
+echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method
 ?>
 <div class="<?php echo esc_attr($wrapper_class); ?>" data-instance-id="<?php echo esc_attr($carousel_instance_id); ?>" data-show-labels="<?php echo esc_attr($show_labels); ?>">
     

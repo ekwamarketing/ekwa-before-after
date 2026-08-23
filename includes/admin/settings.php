@@ -25,12 +25,21 @@ if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_set
         'color_border'      => sanitize_hex_color($_POST['ekwa_bag_color_border'] ?? '#e8e4df'),
         
         // Gallery Settings
-        'card_design'         => sanitize_text_field($_POST['ekwa_bag_card_design'] ?? 'stacked'),
-        'cards_per_row'       => absint($_POST['ekwa_bag_cards_per_row'] ?? 3),
+        'card_design'         => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_card_design'] ?? '', EKWA_Before_After_Gallery::get_card_designs(), 'stacked'),
+        'filter_style'        => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_filter_style'] ?? '', EKWA_Before_After_Gallery::get_filter_styles(), 'tags'),
+        'cards_per_row'       => min(6, max(1, absint($_POST['ekwa_bag_cards_per_row'] ?? 3))),
         'pair_as_one_image'   => isset($_POST['ekwa_bag_pair_as_one_image']) ? 1 : 0,
         'show_before_after_labels' => isset($_POST['ekwa_bag_show_before_after_labels']) ? 1 : 0,
         'show_case_title'     => isset($_POST['ekwa_bag_show_case_title']) ? 1 : 0,
+        'show_card_description' => isset($_POST['ekwa_bag_show_card_description']) ? 1 : 0,
+        'transparent_bg'      => isset($_POST['ekwa_bag_transparent_bg']) ? 1 : 0,
         'mobile_filter_style' => in_array(($_POST['ekwa_bag_mobile_filter_style'] ?? ''), array('dropdown', 'scroll', 'compact', 'wrap'), true) ? sanitize_text_field($_POST['ekwa_bag_mobile_filter_style']) : 'dropdown',
+
+        // Performance Settings
+        'perf_inline_css'         => isset($_POST['ekwa_bag_perf_inline_css']) ? 1 : 0,
+        'perf_defer_js'           => isset($_POST['ekwa_bag_perf_defer_js']) ? 1 : 0,
+        'perf_lazyload'           => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_perf_lazyload'] ?? '', array('none', 'native', 'lazysizes'), 'native'),
+        'perf_lazysizes_fallback' => isset($_POST['ekwa_bag_perf_lazysizes_fallback']) ? 1 : 0,
         'label_position'      => in_array(($_POST['ekwa_bag_label_position'] ?? ''), array('top-left', 'top-right', 'bottom-left', 'bottom-right', 'above', 'below'), true) ? sanitize_text_field($_POST['ekwa_bag_label_position']) : 'top-left',
         
         // Watermark Settings
@@ -78,12 +87,21 @@ $defaults = array(
     
     // Gallery Defaults
     'card_design'         => 'stacked',
+    'filter_style'        => 'tags',
     'cards_per_row'       => 3,
     'pair_as_one_image'   => 0,
     'show_before_after_labels' => 1,
     'show_case_title'     => 1,
+    'show_card_description' => 1,
+    'transparent_bg'      => 1,
     'mobile_filter_style' => 'dropdown',
     'label_position'      => 'top-left',
+
+    // Performance Defaults
+    'perf_inline_css'         => 0,
+    'perf_defer_js'           => 0,
+    'perf_lazyload'           => 'native',
+    'perf_lazysizes_fallback' => 1,
     
     // Watermark Defaults
     'watermark_enabled'   => 0,
@@ -157,6 +175,7 @@ if ($settings['watermark_enabled']) {
         <a href="#colors" class="nav-tab nav-tab-active" data-tab="colors"><?php esc_html_e('Colors', 'ekwa-before-after-gallery'); ?></a>
         <a href="#gallery" class="nav-tab" data-tab="gallery"><?php esc_html_e('Gallery', 'ekwa-before-after-gallery'); ?></a>
         <a href="#carousel" class="nav-tab" data-tab="carousel"><?php esc_html_e('Carousel', 'ekwa-before-after-gallery'); ?></a>
+        <a href="#performance" class="nav-tab" data-tab="performance"><?php esc_html_e('Performance', 'ekwa-before-after-gallery'); ?></a>
         <a href="#watermark" class="nav-tab" data-tab="watermark"><?php esc_html_e('Watermark', 'ekwa-before-after-gallery'); ?></a>
         <a href="#tools" class="nav-tab" data-tab="tools"><?php esc_html_e('Tools', 'ekwa-before-after-gallery'); ?></a>
     </nav>
@@ -248,17 +267,113 @@ if ($settings['watermark_enabled']) {
             <div class="ekwa-bag-settings-section">
                 <h2><?php esc_html_e('Gallery Settings', 'ekwa-before-after-gallery'); ?></h2>
 
-                <div class="ekwa-bag-settings-row">
-                    <label for="ekwa_bag_card_design"><?php esc_html_e('Card Design', 'ekwa-before-after-gallery'); ?></label>
+                <?php
+                $card_design_options = array(
+                    'stacked' => array(
+                        'name' => __('Stacked', 'ekwa-before-after-gallery'),
+                        'desc' => __('Before above, after below', 'ekwa-before-after-gallery'),
+                    ),
+                    'side-by-side' => array(
+                        'name' => __('Side by Side', 'ekwa-before-after-gallery'),
+                        'desc' => __('Before and after next to each other', 'ekwa-before-after-gallery'),
+                    ),
+                    'slider' => array(
+                        'name' => __('Comparison Slider', 'ekwa-before-after-gallery'),
+                        'desc' => __('Drag the handle to wipe between the two', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'diagonal' => array(
+                        'name' => __('Diagonal Split', 'ekwa-before-after-gallery'),
+                        'desc' => __('Angled seam that opens up on hover', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'spotlight' => array(
+                        'name' => __('Spotlight', 'ekwa-before-after-gallery'),
+                        'desc' => __('Full-bleed after shot with an inset before', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'polaroid' => array(
+                        'name' => __('Polaroid', 'ekwa-before-after-gallery'),
+                        'desc' => __('Printed photo frame with a tilted stack', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'overlay' => array(
+                        'name' => __('Overlay', 'ekwa-before-after-gallery'),
+                        'desc' => __('Hover to cross-fade to the after image', 'ekwa-before-after-gallery'),
+                    ),
+                    'minimal' => array(
+                        'name' => __('Minimal', 'ekwa-before-after-gallery'),
+                        'desc' => __('Clean single image card', 'ekwa-before-after-gallery'),
+                    ),
+                    'masonry' => array(
+                        'name' => __('Masonry', 'ekwa-before-after-gallery'),
+                        'desc' => __('Variable-height layout (combined images only)', 'ekwa-before-after-gallery'),
+                        'requires' => 'combined',
+                    ),
+                );
+                ?>
+                <div class="ekwa-bag-settings-row ekwa-bag-settings-row-stack">
+                    <label><?php esc_html_e('Card Design', 'ekwa-before-after-gallery'); ?></label>
                     <div class="ekwa-bag-field">
-                        <select name="ekwa_bag_card_design" id="ekwa_bag_card_design" class="ekwa-bag-select">
-                            <option value="stacked" <?php selected($settings['card_design'], 'stacked'); ?>><?php esc_html_e('Stacked - Before/After vertically stacked', 'ekwa-before-after-gallery'); ?></option>
-                            <option value="side-by-side" <?php selected($settings['card_design'], 'side-by-side'); ?>><?php esc_html_e('Side by Side - Before/After horizontally', 'ekwa-before-after-gallery'); ?></option>
-                            <option value="overlay" <?php selected($settings['card_design'], 'overlay'); ?>><?php esc_html_e('Overlay - Hover to reveal after', 'ekwa-before-after-gallery'); ?></option>
-                            <option value="minimal" <?php selected($settings['card_design'], 'minimal'); ?>><?php esc_html_e('Minimal - Clean single image card', 'ekwa-before-after-gallery'); ?></option>
-                            <option value="masonry" data-requires="combined" <?php selected($settings['card_design'], 'masonry'); ?>><?php esc_html_e('Masonry - Variable-height layout (combined image only)', 'ekwa-before-after-gallery'); ?></option>
-                        </select>
-                        <span class="description"><?php esc_html_e('Choose how cards are displayed in the gallery grid. Masonry option is available only when "Upload Before/After as Single Combined Image" is enabled.', 'ekwa-before-after-gallery'); ?></span>
+                        <span class="description" style="margin-top:0;margin-bottom:14px;"><?php esc_html_e('Choose how each case is presented in the gallery grid. Masonry needs "Upload Before/After as Single Combined Image" turned on.', 'ekwa-before-after-gallery'); ?></span>
+                        <div class="ekwa-bag-design-grid" id="ekwa-bag-design-grid">
+                            <?php foreach ($card_design_options as $key => $option) : ?>
+                            <label class="ekwa-bag-design-option<?php echo isset($option['requires']) ? ' requires-combined' : ''; ?>" data-design="<?php echo esc_attr($key); ?>"<?php echo isset($option['requires']) ? ' data-requires="' . esc_attr($option['requires']) . '"' : ''; ?>>
+                                <input type="radio" name="ekwa_bag_card_design" value="<?php echo esc_attr($key); ?>" <?php checked($settings['card_design'], $key); ?>>
+                                <span class="ekwa-bag-design-preview ekwa-bag-dp-<?php echo esc_attr($key); ?>" aria-hidden="true"><i></i><i></i><i></i></span>
+                                <span class="ekwa-bag-design-name">
+                                    <?php echo esc_html($option['name']); ?>
+                                    <?php if (!empty($option['badge'])) : ?><em class="ekwa-bag-design-badge"><?php echo esc_html($option['badge']); ?></em><?php endif; ?>
+                                </span>
+                                <span class="ekwa-bag-design-desc"><?php echo esc_html($option['desc']); ?></span>
+                                <span class="ekwa-bag-design-check dashicons dashicons-yes"></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+
+                <?php
+                $filter_style_options = array(
+                    'tags' => array(
+                        'name' => __('Tag Pills', 'ekwa-before-after-gallery'),
+                        'desc' => __('Rounded category buttons with counts', 'ekwa-before-after-gallery'),
+                    ),
+                    'dropdown' => array(
+                        'name' => __('Select Box', 'ekwa-before-after-gallery'),
+                        'desc' => __('Category and refine dropdowns in a filter bar', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'tabs' => array(
+                        'name' => __('Underlined Tabs', 'ekwa-before-after-gallery'),
+                        'desc' => __('Flat tab bar with an accent underline', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'sidebar' => array(
+                        'name' => __('Sidebar', 'ekwa-before-after-gallery'),
+                        'desc' => __('Sticky vertical list beside the grid', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                );
+                ?>
+                <div class="ekwa-bag-settings-row ekwa-bag-settings-row-stack">
+                    <label><?php esc_html_e('Category Filter Style', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <span class="description" style="margin-top:0;margin-bottom:14px;"><?php esc_html_e('How visitors pick a category on desktop. The mobile setting below still applies on small screens.', 'ekwa-before-after-gallery'); ?></span>
+                        <div class="ekwa-bag-design-grid ekwa-bag-design-grid-filters">
+                            <?php foreach ($filter_style_options as $key => $option) : ?>
+                            <label class="ekwa-bag-design-option" data-filter="<?php echo esc_attr($key); ?>">
+                                <input type="radio" name="ekwa_bag_filter_style" value="<?php echo esc_attr($key); ?>" <?php checked($settings['filter_style'], $key); ?>>
+                                <span class="ekwa-bag-design-preview ekwa-bag-fp-<?php echo esc_attr($key); ?>" aria-hidden="true"><i></i><i></i><i></i></span>
+                                <span class="ekwa-bag-design-name">
+                                    <?php echo esc_html($option['name']); ?>
+                                    <?php if (!empty($option['badge'])) : ?><em class="ekwa-bag-design-badge"><?php echo esc_html($option['badge']); ?></em><?php endif; ?>
+                                </span>
+                                <span class="ekwa-bag-design-desc"><?php echo esc_html($option['desc']); ?></span>
+                                <span class="ekwa-bag-design-check dashicons dashicons-yes"></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
                 </div>
 
@@ -315,6 +430,28 @@ if ($settings['watermark_enabled']) {
                             <?php esc_html_e('Show Case Title', 'ekwa-before-after-gallery'); ?>
                         </label>
                         <span class="description"><?php esc_html_e('Display the case title on gallery cards and in the modal view.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row">
+                    <label><?php esc_html_e('Case Description', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <label class="ekwa-bag-checkbox">
+                            <input type="checkbox" name="ekwa_bag_show_card_description" value="1" <?php checked($settings['show_card_description'], 1); ?>>
+                            <?php esc_html_e('Show Description on Cards', 'ekwa-before-after-gallery'); ?>
+                        </label>
+                        <span class="description"><?php esc_html_e('Turn this off to keep descriptions out of the cards and show them only in the modal, so cases without a description stay compact. Cards always size to their own content, so one long description no longer stretches the cards beside it.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row">
+                    <label><?php esc_html_e('Gallery Background', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <label class="ekwa-bag-checkbox">
+                            <input type="checkbox" name="ekwa_bag_transparent_bg" value="1" <?php checked($settings['transparent_bg'], 1); ?>>
+                            <?php esc_html_e('Transparent background', 'ekwa-before-after-gallery'); ?>
+                        </label>
+                        <span class="description"><?php esc_html_e('The gallery blends into the page instead of sitting on a tinted panel, and the outer gutters are dropped so it lines up with your theme content. Untick to bring back the Background Color set in the Colors tab.', 'ekwa-before-after-gallery'); ?></span>
                     </div>
                 </div>
 
@@ -670,6 +807,76 @@ if ($settings['watermark_enabled']) {
             </div>
         </div>
 
+        <!-- Performance Tab -->
+        <div class="ekwa-bag-tab-content" data-tab="performance">
+            <div class="ekwa-bag-settings-section">
+                <h2><?php esc_html_e('Performance', 'ekwa-before-after-gallery'); ?></h2>
+                <p class="description"><?php esc_html_e('Controls how the gallery assets reach the browser. Every option here is off by default, so nothing changes until you switch it on.', 'ekwa-before-after-gallery'); ?></p>
+
+                <div class="ekwa-bag-perf-note">
+                    <span class="dashicons dashicons-yes-alt"></span>
+                    <div>
+                        <strong><?php esc_html_e('Already handled for you', 'ekwa-before-after-gallery'); ?></strong>
+                        <p><?php esc_html_e('The gallery CSS and JavaScript are only queued on pages that actually contain [ekwa_gallery] or [ekwa_category_carousel]. Every other page on the site loads nothing from this plugin.', 'ekwa-before-after-gallery'); ?></p>
+                        <p><?php esc_html_e('No webfonts or icon fonts are requested either: the gallery inherits your theme typography and uses the Font Awesome your theme already loads.', 'ekwa-before-after-gallery'); ?></p>
+                        <p><?php
+                            printf(
+                                /* translators: %s: filter name */
+                                esc_html__('If a page builder stores your content outside post_content, hook the %s filter to force the assets on.', 'ekwa-before-after-gallery'),
+                                '<code>ekwa_bag_load_assets</code>'
+                            );
+                        ?></p>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row">
+                    <label><?php esc_html_e('Inline CSS', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <label class="ekwa-bag-checkbox">
+                            <input type="checkbox" name="ekwa_bag_perf_inline_css" value="1" <?php checked($settings['perf_inline_css'], 1); ?>>
+                            <?php esc_html_e('Print the gallery stylesheet inline instead of loading a file', 'ekwa-before-after-gallery'); ?>
+                        </label>
+                        <span class="description"><?php esc_html_e('Removes a render-blocking request, at the cost of a larger HTML document that browsers cannot cache separately. Worth it when the gallery page is not one of your most repeat-visited pages. The script is handled by the option below.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row">
+                    <label><?php esc_html_e('Delay JavaScript', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <label class="ekwa-bag-checkbox">
+                            <input type="checkbox" name="ekwa_bag_perf_defer_js" value="1" <?php checked($settings['perf_defer_js'], 1); ?>>
+                            <?php esc_html_e('Load the gallery script on the first user interaction', 'ekwa-before-after-gallery'); ?>
+                        </label>
+                        <span class="description"><?php esc_html_e('The script is fetched after the first mouse move, scroll, click, tap, key press or wheel event, keeping it out of the initial page load entirely. A gallery that is already inside the viewport when the page loads starts immediately, so an above-the-fold gallery never sits empty waiting for input.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row">
+                    <label for="ekwa_bag_perf_lazyload"><?php esc_html_e('Image Lazy Loading', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <select name="ekwa_bag_perf_lazyload" id="ekwa_bag_perf_lazyload" class="ekwa-bag-select">
+                            <option value="native" <?php selected($settings['perf_lazyload'], 'native'); ?>><?php esc_html_e('Native browser lazy loading (default)', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="lazysizes" <?php selected($settings['perf_lazyload'], 'lazysizes'); ?>><?php esc_html_e('lazysizes markup (class="lazyload" + data-src)', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="none" <?php selected($settings['perf_lazyload'], 'none'); ?>><?php esc_html_e('Off - load every image immediately', 'ekwa-before-after-gallery'); ?></option>
+                        </select>
+                        <span class="description"><?php esc_html_e('Choose lazysizes if your theme already ships the lazysizes library, so gallery images go through the same loader as the rest of the site. Applies to gallery cards; carousel slides always load normally.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row ekwa-bag-lazysizes-row">
+                    <label><?php esc_html_e('lazysizes Fallback', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <label class="ekwa-bag-checkbox">
+                            <input type="checkbox" name="ekwa_bag_perf_lazysizes_fallback" value="1" <?php checked($settings['perf_lazysizes_fallback'], 1); ?>>
+                            <?php esc_html_e('Load a loader when the theme has no lazysizes', 'ekwa-before-after-gallery'); ?>
+                        </label>
+                        <span class="description"><?php esc_html_e('Adds a small IntersectionObserver loader (about 1 KB, inlined) that reads the same class="lazyload" + data-src markup. It checks for window.lazySizes first and does nothing when your theme already provides it, so the two never run twice over the same image.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
         <!-- Watermark Tab -->
         <div class="ekwa-bag-tab-content" data-tab="watermark">
             <div class="ekwa-bag-settings-section">
@@ -971,24 +1178,70 @@ if ($settings['watermark_enabled']) {
 </div>
 
 <script>
+// Design pickers: keep an is-checked class in sync (fallback for browsers
+// without :has() support) and gate the combined-image-only designs.
 (function() {
-    var combinedCb = document.getElementById('ekwa_bag_pair_as_one_image');
-    var designSelect = document.getElementById('ekwa_bag_card_design');
-    if (!combinedCb || !designSelect) return;
+    var options = document.querySelectorAll('.ekwa-bag-design-option');
+    if (!options.length) return;
 
-    var masonryOpt = designSelect.querySelector('option[value="masonry"]');
-    if (!masonryOpt) return;
-
-    function toggleMasonry() {
-        var combined = combinedCb.checked;
-        masonryOpt.disabled = !combined;
-        masonryOpt.hidden = !combined;
-        if (!combined && designSelect.value === 'masonry') {
-            designSelect.value = 'stacked';
-        }
+    function syncChecked() {
+        Array.prototype.forEach.call(options, function(option) {
+            var input = option.querySelector('input[type="radio"]');
+            option.classList.toggle('is-checked', !!(input && input.checked));
+        });
     }
 
-    combinedCb.addEventListener('change', toggleMasonry);
-    toggleMasonry();
+    Array.prototype.forEach.call(options, function(option) {
+        var input = option.querySelector('input[type="radio"]');
+        if (input) {
+            input.addEventListener('change', syncChecked);
+        }
+    });
+
+    syncChecked();
+    document.addEventListener('ekwa-bag-design-sync', syncChecked);
+})();
+
+// The lazysizes fallback only matters when lazysizes markup is selected.
+(function() {
+    var mode = document.getElementById('ekwa_bag_perf_lazyload');
+    var row = document.querySelector('.ekwa-bag-lazysizes-row');
+    if (!mode || !row) return;
+
+    function sync() {
+        row.style.display = mode.value === 'lazysizes' ? '' : 'none';
+    }
+
+    mode.addEventListener('change', sync);
+    sync();
+})();
+
+(function() {
+    var combinedCb = document.getElementById('ekwa_bag_pair_as_one_image');
+    var designGrid = document.getElementById('ekwa-bag-design-grid');
+    if (!combinedCb || !designGrid) return;
+
+    var combinedOnly = designGrid.querySelectorAll('.ekwa-bag-design-option[data-requires="combined"]');
+    if (!combinedOnly.length) return;
+
+    function toggleCombinedOnly() {
+        var combined = combinedCb.checked;
+        var fallback = designGrid.querySelector('.ekwa-bag-design-option[data-design="stacked"] input');
+
+        Array.prototype.forEach.call(combinedOnly, function(option) {
+            var input = option.querySelector('input');
+            option.classList.toggle('is-disabled', !combined);
+            if (!input) return;
+            input.disabled = !combined;
+            if (!combined && input.checked && fallback) {
+                fallback.checked = true;
+            }
+        });
+
+        document.dispatchEvent(new Event('ekwa-bag-design-sync'));
+    }
+
+    combinedCb.addEventListener('change', toggleCombinedOnly);
+    toggleCombinedOnly();
 })();
 </script>

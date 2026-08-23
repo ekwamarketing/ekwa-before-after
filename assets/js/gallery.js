@@ -5,109 +5,161 @@
 (function() {
     'use strict';
 
-    // Helper functions
+    /* ---------------------------------------------------------------
+     * Helpers
+     * ------------------------------------------------------------- */
     function qs(selector, parent) {
         return (parent || document).querySelector(selector);
     }
+
     function qsa(selector, parent) {
-        return (parent || document).querySelectorAll(selector);
+        return Array.prototype.slice.call((parent || document).querySelectorAll(selector));
     }
 
-    // Main Gallery Class
+    // Escape values before they go into a template string.
+    function esc(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Same as esc() but refuses script-bearing URL schemes.
+    function escUrl(value) {
+        var url = String(value === null || value === undefined ? '' : value).trim();
+        if (/^\s*(javascript|vbscript):/i.test(url)) {
+            return '';
+        }
+        return esc(url);
+    }
+
+    function truthy(value) {
+        return !(value === 0 || value === '0' || value === false || value === undefined || value === null || value === '');
+    }
+
+    function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+    }
+
+    // Design key -> card class name
+    var CARD_CLASSES = {
+        'stacked':      'ekwa-bag-stacked-card',
+        'side-by-side': 'ekwa-bag-sidebyside-card',
+        'overlay':      'ekwa-bag-overlay-card',
+        'minimal':      'ekwa-bag-minimal-card',
+        'masonry':      'ekwa-bag-stacked-card',
+        'slider':       'ekwa-bag-slider-card',
+        'diagonal':     'ekwa-bag-diagonal-card',
+        'polaroid':     'ekwa-bag-polaroid-card',
+        'spotlight':    'ekwa-bag-spotlight-card'
+    };
+
+    var FILTER_STYLES = ['tags', 'dropdown', 'tabs', 'sidebar'];
+    var MOBILE_FILTER_STYLES = ['dropdown', 'scroll', 'compact', 'wrap'];
+
+    var FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+    // 1x1 transparent GIF, used as the src while lazysizes swaps in data-src
+    var BLANK_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+    /* ---------------------------------------------------------------
+     * Gallery
+     * ------------------------------------------------------------- */
     class EKWABeforeAfterGallery {
-        constructor() {
-            this.cases = [];
-            this.categoryTree = {};
-            this.filtered = [];
+        constructor(wrapper, data) {
+            this.wrapper = wrapper;
+            this.data = data || {};
+
+            this.cases = Array.isArray(this.data.cases) ? this.data.cases : [];
+            this.categoryTree = this.data.categories || {};
+            this.filtered = this.cases.slice();
+
             this.activeMainCat = 'all';
             this.activeSubCat = null;
             this.currentCase = null;
             this.currentCaseIdx = 0;
             this.currentViewIdx = 0;
-            this.cardDesign = 'stacked'; // Default design
+            this.lastFocused = null;
+
+            this.cardDesign = CARD_CLASSES[this.data.cardDesign] ? this.data.cardDesign : 'stacked';
+            this.filterStyle = FILTER_STYLES.indexOf(this.data.filterStyle) !== -1 ? this.data.filterStyle : 'tags';
+            this.mobileFilterStyle = MOBILE_FILTER_STYLES.indexOf(this.data.mobileFilterStyle) !== -1
+                ? this.data.mobileFilterStyle
+                : 'dropdown';
+            this.showLabels = this.data.showLabels === undefined ? true : truthy(this.data.showLabels);
+            this.showCaseTitle = this.data.showCaseTitle === undefined ? true : truthy(this.data.showCaseTitle);
+            this.showCardDescription = this.data.showCardDescription === undefined ? true : truthy(this.data.showCardDescription);
+            this.lazyLoad = ['none', 'native', 'lazysizes'].indexOf(this.data.lazyLoad) !== -1 ? this.data.lazyLoad : 'native';
 
             this.init();
         }
 
         init() {
-            // Get data from localized script
-            if (typeof ekwaBagFrontend !== 'undefined') {
-                this.cases = ekwaBagFrontend.cases || [];
-                this.categoryTree = ekwaBagFrontend.categories || {};
-                this.cardDesign = ekwaBagFrontend.cardDesign || 'stacked';
-                this.showLabels = ekwaBagFrontend.showLabels !== undefined ? ekwaBagFrontend.showLabels : 1;
-                this.showCaseTitle = ekwaBagFrontend.showCaseTitle !== undefined ? !!parseInt(ekwaBagFrontend.showCaseTitle) : true;
-                this.mobileFilterStyle = ekwaBagFrontend.mobileFilterStyle || 'dropdown';
-                this.filtered = [...this.cases];
-                
-                // Debug logging
-                console.log('EKWA Gallery initialized with', this.cases.length, 'cases');
-                console.log('Card design:', this.cardDesign);
-                console.log('Show labels:', this.showLabels);
-                console.log('Cases data:', this.cases);
-                console.log('Categories:', this.categoryTree);
-                
-                // Show debug info if available
-                if (ekwaBagFrontend.debug) {
-                    console.log('DEBUG - All posts in database:', ekwaBagFrontend.debug);
-                }
-            } else {
-                console.warn('EKWA Gallery: ekwaBagFrontend data not found');
-            }
-            
-            // Add 'all' to categoryTree if missing
             if (!this.categoryTree.all) {
                 this.categoryTree.all = { label: 'All', subCats: [] };
             }
 
-            // Cache DOM elements
             this.cacheElements();
-
-            // Apply mobile filter style class to wrapper
-            if (this.elWrapper) {
-                ['dropdown', 'scroll', 'compact', 'wrap'].forEach(function(s) {
-                    this.elWrapper.classList.remove('ekwa-bag-mfilter-' + s);
-                }, this);
-                this.elWrapper.classList.add('ekwa-bag-mfilter-' + this.mobileFilterStyle);
-            }
-
-            // Bind events
+            this.applyStyleClasses();
             this.bindEvents();
-            
-            // Initial render
+
             this.renderMainTags();
             this.renderSubTags();
             this.filterCases();
         }
 
         cacheElements() {
-            this.elWrapper = qs('.ekwa-bag-wrapper');
-            this.elMainTags = qs('#ekwa-bag-mainTags');
-            this.elSubTags = qs('#ekwa-bag-subTags');
-            this.elCardGrid = qs('#ekwa-bag-cardGrid');
-            this.elResultsCount = qs('#ekwa-bag-resultsCount');
-            this.elClearBtn = qs('#ekwa-bag-clearBtn');
-            this.elModal = qs('#ekwa-bag-modal');
-            this.elModalBackdrop = qs('#ekwa-bag-modalBackdrop');
-            this.elModalClose = qs('#ekwa-bag-modalClose');
-            this.elModalBreadcrumb = qs('#ekwa-bag-modalBreadcrumb');
-            this.elModalTitle = qs('#ekwa-bag-modalTitle');
-            this.elModalDesc = qs('#ekwa-bag-modalDesc');
-            this.elModalBefore = qs('#ekwa-bag-modalBefore');
-            this.elModalAfter = qs('#ekwa-bag-modalAfter');
-            this.elModalThumbs = qs('#ekwa-bag-modalThumbs');
-            this.elModalThumbsSection = qs('.ekwa-bag-modal-thumbs-section');
-            this.elModalViewCount = qs('#ekwa-bag-modalViewCount');
-            this.elModalCurrentNum = qs('#ekwa-bag-modalCurrentNum');
-            this.elModalTotalNum = qs('#ekwa-bag-modalTotalNum');
-            this.elModalPrev = qs('#ekwa-bag-modalPrev');
-            this.elModalNext = qs('#ekwa-bag-modalNext');
+            var w = this.wrapper;
+
+            this.elMainTags = qs('.ekwa-bag-main-tags', w);
+            this.elSubTags = qs('.ekwa-bag-sub-tags', w);
+            this.elCardGrid = qs('.ekwa-bag-card-grid', w);
+            this.elResultsCount = qs('.ekwa-bag-results-count', w);
+            this.elClearBtn = qs('.ekwa-bag-clear-btn', w);
+
+            this.elModal = qs('.ekwa-bag-modal', w);
+            this.elModalBackdrop = qs('.ekwa-bag-modal-backdrop', w);
+            this.elModalContent = qs('.ekwa-bag-modal-content', w);
+            this.elModalClose = qs('.ekwa-bag-modal-close', w);
+            this.elModalBreadcrumb = qs('.ekwa-bag-modal-breadcrumb', w);
+            this.elModalTitle = qs('.ekwa-bag-modal-title', w);
+            this.elModalDesc = qs('.ekwa-bag-modal-desc', w);
+            this.elModalImages = qs('.ekwa-bag-modal-images', w);
+            this.elModalBefore = qs('.ekwa-bag-modal-before', w);
+            this.elModalAfter = qs('.ekwa-bag-modal-after', w);
+            this.elModalThumbs = qs('.ekwa-bag-modal-thumbs', w);
+            this.elModalThumbsSection = qs('.ekwa-bag-modal-thumbs-section', w);
+            this.elModalViewCount = qs('.ekwa-bag-modal-view-count', w);
+            this.elModalCurrentNum = qs('.ekwa-bag-modal-current-num', w);
+            this.elModalTotalNum = qs('.ekwa-bag-modal-total-num', w);
+            this.elModalPrev = qs('.ekwa-bag-modal-prev', w);
+            this.elModalNext = qs('.ekwa-bag-modal-next', w);
+        }
+
+        applyStyleClasses() {
+            var w = this.wrapper;
+
+            MOBILE_FILTER_STYLES.forEach(function(style) {
+                w.classList.remove('ekwa-bag-mfilter-' + style);
+            });
+            w.classList.add('ekwa-bag-mfilter-' + this.mobileFilterStyle);
+
+            FILTER_STYLES.forEach(function(style) {
+                w.classList.remove('ekwa-bag-filter-style-' + style);
+            });
+            w.classList.add('ekwa-bag-filter-style-' + this.filterStyle);
+            w.setAttribute('data-filter-style', this.filterStyle);
+            w.setAttribute('data-card-design', this.cardDesign);
         }
 
         bindEvents() {
-            const self = this;
+            var self = this;
 
-            // Clear button
             if (this.elClearBtn) {
                 this.elClearBtn.addEventListener('click', function() {
                     self.activeMainCat = 'all';
@@ -118,7 +170,6 @@
                 });
             }
 
-            // Modal events
             if (this.elModalClose) {
                 this.elModalClose.addEventListener('click', function() {
                     self.closeModal();
@@ -143,395 +194,738 @@
                 });
             }
 
-            // Keyboard events
             document.addEventListener('keydown', function(e) {
-                if (!self.elModal || !self.elModal.classList.contains('active')) return;
-                
-                if (e.key === 'Escape') self.closeModal();
-                if (e.key === 'ArrowLeft') self.navCase(-1);
-                if (e.key === 'ArrowRight') self.navCase(1);
+                if (!self.isModalOpen()) {
+                    return;
+                }
+
+                if (e.key === 'Escape') {
+                    self.closeModal();
+                } else if (e.key === 'ArrowLeft') {
+                    self.navCase(-1);
+                } else if (e.key === 'ArrowRight') {
+                    self.navCase(1);
+                } else if (e.key === 'Tab') {
+                    self.trapFocus(e);
+                }
             });
         }
 
+        /* ----------------------------------------------------------
+         * Filters
+         * -------------------------------------------------------- */
+        countCases(mainCat, subCat) {
+            if (mainCat === 'all') {
+                return this.cases.length;
+            }
+            return this.cases.filter(function(c) {
+                return c.mainCat === mainCat && (!subCat || c.subCat === subCat);
+            }).length;
+        }
+
         renderMainTags() {
-            const self = this;
-            let html = '';
-            let selectHtml = '';
+            var self = this;
 
-            Object.entries(this.categoryTree).forEach(function([key, cat]) {
-                const count = key === 'all'
-                    ? self.cases.length
-                    : self.cases.filter(c => c.mainCat === key).length;
+            if (!this.elMainTags) {
+                return;
+            }
 
-                // Skip categories with 0 posts (except 'all')
-                if (count === 0 && key !== 'all') return;
+            var buttons = '';
+            var options = '';
 
-                html += `
-                    <button class="ekwa-bag-tag-btn ${self.activeMainCat === key ? 'active' : ''}" data-cat="${key}">
-                        ${cat.label}<span class="ekwa-bag-tag-count">${count}</span>
-                    </button>
-                `;
-                selectHtml += `<option value="${key}" ${self.activeMainCat === key ? 'selected' : ''}>${cat.label} (${count})</option>`;
+            Object.keys(this.categoryTree).forEach(function(key) {
+                var cat = self.categoryTree[key];
+                var count = self.countCases(key);
+
+                // Skip categories with no cases (except "All")
+                if (count === 0 && key !== 'all') {
+                    return;
+                }
+
+                var isActive = self.activeMainCat === key;
+
+                buttons += '<button type="button" class="ekwa-bag-tag-btn' + (isActive ? ' active' : '') + '"' +
+                    ' data-cat="' + esc(key) + '" aria-pressed="' + (isActive ? 'true' : 'false') + '">' +
+                    '<span class="ekwa-bag-tag-text">' + esc(cat.label) + '</span>' +
+                    '<span class="ekwa-bag-tag-count">' + count + '</span>' +
+                    '</button>';
+
+                options += '<option value="' + esc(key) + '"' + (isActive ? ' selected' : '') + '>' +
+                    esc(cat.label) + ' (' + count + ')</option>';
             });
 
-            this.elMainTags.innerHTML = html + `<select class="ekwa-bag-tag-select" aria-label="Category">${selectHtml}</select>`;
+            this.elMainTags.innerHTML = buttons +
+                '<div class="ekwa-bag-select-wrap">' +
+                '<select class="ekwa-bag-tag-select" aria-label="Category">' + options + '</select>' +
+                '</div>';
 
-            // Bind click events
             qsa('.ekwa-bag-tag-btn', this.elMainTags).forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    self.activeMainCat = this.dataset.cat;
-                    self.activeSubCat = null;
-                    self.renderMainTags();
-                    self.renderSubTags();
-                    self.filterCases();
+                    self.setMainCat(this.dataset.cat);
                 });
             });
 
-            // Bind dropdown change
-            const sel = qs('.ekwa-bag-tag-select', this.elMainTags);
-            if (sel) {
-                sel.addEventListener('change', function() {
-                    self.activeMainCat = this.value;
-                    self.activeSubCat = null;
-                    self.renderMainTags();
-                    self.renderSubTags();
-                    self.filterCases();
+            var select = qs('.ekwa-bag-tag-select', this.elMainTags);
+            if (select) {
+                select.addEventListener('change', function() {
+                    self.setMainCat(this.value);
                 });
             }
         }
 
-        renderSubTags() {
-            const self = this;
-            const cat = this.categoryTree[this.activeMainCat];
+        setMainCat(key) {
+            this.activeMainCat = key;
+            this.activeSubCat = null;
+            this.renderMainTags();
+            this.renderSubTags();
+            this.filterCases();
+        }
 
-            if (!cat || !cat.subCats || cat.subCats.length === 0) {
+        renderSubTags() {
+            var self = this;
+
+            if (!this.elSubTags) {
+                return;
+            }
+
+            var cat = this.categoryTree[this.activeMainCat];
+            var subCats = (cat && Array.isArray(cat.subCats)) ? cat.subCats.filter(function(sub) {
+                return self.countCases(self.activeMainCat, sub.key) > 0;
+            }) : [];
+
+            if (subCats.length === 0) {
                 this.elSubTags.classList.remove('visible');
                 this.elSubTags.innerHTML = '';
                 return;
             }
 
-            let html = `
-                <span class="ekwa-bag-filter-label">Refine:</span>
-                <div class="ekwa-bag-tag-group">
-                    <button class="ekwa-bag-sub-tag-btn ${!this.activeSubCat ? 'active' : ''}" data-sub="all">All</button>
-            `;
-            let selectHtml = `<option value="all" ${!this.activeSubCat ? 'selected' : ''}>All</option>`;
+            var buttons = '<button type="button" class="ekwa-bag-sub-tag-btn' + (!this.activeSubCat ? ' active' : '') +
+                '" data-sub="all" aria-pressed="' + (!this.activeSubCat ? 'true' : 'false') + '">All</button>';
+            var options = '<option value="all"' + (!this.activeSubCat ? ' selected' : '') + '>All</option>';
 
-            cat.subCats.forEach(function(sub) {
-                html += `
-                    <button class="ekwa-bag-sub-tag-btn ${self.activeSubCat === sub.key ? 'active' : ''}" data-sub="${sub.key}">${sub.label}</button>
-                `;
-                selectHtml += `<option value="${sub.key}" ${self.activeSubCat === sub.key ? 'selected' : ''}>${sub.label}</option>`;
+            subCats.forEach(function(sub) {
+                var isActive = self.activeSubCat === sub.key;
+                var count = self.countCases(self.activeMainCat, sub.key);
+
+                buttons += '<button type="button" class="ekwa-bag-sub-tag-btn' + (isActive ? ' active' : '') + '"' +
+                    ' data-sub="' + esc(sub.key) + '" aria-pressed="' + (isActive ? 'true' : 'false') + '">' +
+                    '<span class="ekwa-bag-tag-text">' + esc(sub.label) + '</span>' +
+                    '<span class="ekwa-bag-tag-count">' + count + '</span>' +
+                    '</button>';
+
+                options += '<option value="' + esc(sub.key) + '"' + (isActive ? ' selected' : '') + '>' +
+                    esc(sub.label) + ' (' + count + ')</option>';
             });
 
-            html += `<select class="ekwa-bag-tag-select ekwa-bag-sub-select" aria-label="Refine">${selectHtml}</select>`;
-            html += '</div>';
+            this.elSubTags.innerHTML =
+                '<span class="ekwa-bag-filter-label">Refine</span>' +
+                '<div class="ekwa-bag-tag-group">' + buttons +
+                '<div class="ekwa-bag-select-wrap">' +
+                '<select class="ekwa-bag-tag-select ekwa-bag-sub-select" aria-label="Refine">' + options + '</select>' +
+                '</div></div>';
 
-            this.elSubTags.innerHTML = html;
             this.elSubTags.classList.add('visible');
 
-            // Bind click events
             qsa('.ekwa-bag-sub-tag-btn', this.elSubTags).forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    const sub = this.dataset.sub;
-                    self.activeSubCat = sub === 'all' ? null : sub;
-                    self.renderSubTags();
-                    self.filterCases();
+                    self.setSubCat(this.dataset.sub);
                 });
             });
 
-            // Bind sub dropdown change
-            const sel = qs('.ekwa-bag-sub-select', this.elSubTags);
-            if (sel) {
-                sel.addEventListener('change', function() {
-                    self.activeSubCat = this.value === 'all' ? null : this.value;
-                    self.renderSubTags();
-                    self.filterCases();
+            var select = qs('.ekwa-bag-sub-select', this.elSubTags);
+            if (select) {
+                select.addEventListener('change', function() {
+                    self.setSubCat(this.value);
                 });
             }
+        }
+
+        setSubCat(key) {
+            this.activeSubCat = (key === 'all') ? null : key;
+            this.renderSubTags();
+            this.filterCases();
         }
 
         filterCases() {
+            var self = this;
+
             if (this.activeMainCat === 'all') {
-                this.filtered = [...this.cases];
-            } else if (this.activeSubCat) {
-                this.filtered = this.cases.filter(c => 
-                    c.mainCat === this.activeMainCat && c.subCat === this.activeSubCat
-                );
+                this.filtered = this.cases.slice();
             } else {
-                this.filtered = this.cases.filter(c => c.mainCat === this.activeMainCat);
+                this.filtered = this.cases.filter(function(c) {
+                    if (c.mainCat !== self.activeMainCat) {
+                        return false;
+                    }
+                    return !self.activeSubCat || c.subCat === self.activeSubCat;
+                });
             }
 
-            this.elResultsCount.textContent = this.filtered.length;
-            this.elClearBtn.classList.toggle('visible', this.activeMainCat !== 'all');
+            if (this.elResultsCount) {
+                this.elResultsCount.textContent = this.filtered.length;
+            }
+            if (this.elClearBtn) {
+                this.elClearBtn.classList.toggle('visible', this.activeMainCat !== 'all');
+            }
+
             this.renderGrid();
         }
 
-        renderGrid() {
-            const self = this;
+        /* ----------------------------------------------------------
+         * Grid rendering
+         * -------------------------------------------------------- */
+        emptyState(icon, title, text) {
+            return '<div class="ekwa-bag-empty-state">' +
+                '<i class="fas ' + icon + '" aria-hidden="true"></i>' +
+                '<h3>' + esc(title) + '</h3>' +
+                '<p>' + esc(text) + '</p>' +
+                '</div>';
+        }
 
-            // Get card class based on design setting
-            const cardClassMap = {
-                'stacked': 'ekwa-bag-stacked-card',
-                'side-by-side': 'ekwa-bag-sidebyside-card',
-                'overlay': 'ekwa-bag-overlay-card',
-                'minimal': 'ekwa-bag-minimal-card',
-                'masonry': 'ekwa-bag-stacked-card'
-            };
-            const cardClass = cardClassMap[this.cardDesign] || 'ekwa-bag-stacked-card';
+        imgTag(set, which, extraClass) {
+            var url = which === 'after' ? set.after : set.before;
+            var alt = which === 'after' ? set.afterAlt : set.beforeAlt;
+            var width = which === 'after' ? set.afterWidth : set.beforeWidth;
+            var height = which === 'after' ? set.afterHeight : set.beforeHeight;
+
+            var classes = extraClass ? [extraClass] : [];
+            var src = ' src="' + escUrl(url) + '"';
+            var loading = ' decoding="async"';
+
+            if (this.lazyLoad === 'lazysizes') {
+                // lazysizes markup: real URL in data-src, placeholder in src
+                classes.push('lazyload');
+                src = ' src="' + BLANK_PIXEL + '" data-src="' + escUrl(url) + '"';
+            } else if (this.lazyLoad === 'native') {
+                loading = ' loading="lazy" decoding="async"';
+            }
+
+            return '<img' + (classes.length ? ' class="' + esc(classes.join(' ')) + '"' : '') +
+                src +
+                ' alt="' + esc(alt || (which === 'after' ? 'After' : 'Before')) + '"' +
+                (width ? ' width="' + esc(width) + '"' : '') +
+                (height ? ' height="' + esc(height) + '"' : '') +
+                loading + '>';
+        }
+
+        label(text, extraClass) {
+            if (!this.showLabels) {
+                return '';
+            }
+            return '<span class="ekwa-bag-card-img-label' + (extraClass ? ' ' + extraClass : '') + '">' + esc(text) + '</span>';
+        }
+
+        cardImagesHtml(set) {
+            // A single combined image always renders the same way, whatever the design.
+            if (set.isCombined) {
+                return '<div class="ekwa-bag-card-images ekwa-bag-combined-image">' +
+                    '<div class="ekwa-bag-card-img-wrapper combined">' +
+                    this.imgTag(set, 'before') +
+                    this.label('Before', 'left') +
+                    this.label('After', 'right') +
+                    '</div></div>';
+            }
+
+            if (this.cardDesign === 'slider') {
+                return '<div class="ekwa-bag-card-images ekwa-bag-compare-images">' +
+                    '<div class="ekwa-bag-compare" style="--ekwa-compare-pos: 50%;">' +
+                    this.imgTag(set, 'after', 'ekwa-bag-compare-base') +
+                    '<div class="ekwa-bag-compare-clip">' + this.imgTag(set, 'before', 'ekwa-bag-compare-overlay-img') + '</div>' +
+                    this.label('Before', 'left') +
+                    this.label('After', 'right') +
+                    '<span class="ekwa-bag-compare-divider" aria-hidden="true"></span>' +
+                    '<button type="button" class="ekwa-bag-compare-handle" role="slider" tabindex="0"' +
+                    ' aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">' +
+                    '<i class="fas fa-arrows-h" aria-hidden="true"></i>' +
+                    '</button>' +
+                    '</div></div>';
+            }
+
+            if (this.cardDesign === 'diagonal') {
+                return '<div class="ekwa-bag-card-images ekwa-bag-diagonal-images">' +
+                    '<div class="ekwa-bag-diagonal-frame">' +
+                    this.imgTag(set, 'before', 'ekwa-bag-diagonal-base') +
+                    '<div class="ekwa-bag-diagonal-clip">' + this.imgTag(set, 'after', 'ekwa-bag-diagonal-overlay-img') + '</div>' +
+                    this.label('Before', 'left') +
+                    this.label('After', 'right') +
+                    '</div></div>';
+            }
+
+            if (this.cardDesign === 'spotlight') {
+                return '<div class="ekwa-bag-card-images ekwa-bag-spotlight-images">' +
+                    '<div class="ekwa-bag-spotlight-frame">' +
+                    this.imgTag(set, 'after', 'ekwa-bag-spotlight-hero') +
+                    '<div class="ekwa-bag-spotlight-inset">' +
+                    this.imgTag(set, 'before', 'ekwa-bag-spotlight-thumb') +
+                    this.label('Before', 'inset') +
+                    '</div>' +
+                    this.label('After', 'right') +
+                    '</div></div>';
+            }
+
+            // Default: separate before / after images
+            return '<div class="ekwa-bag-card-images">' +
+                '<div class="ekwa-bag-card-img-wrapper">' + this.imgTag(set, 'before') + this.label('Before') + '</div>' +
+                '<div class="ekwa-bag-card-separator"></div>' +
+                '<div class="ekwa-bag-card-img-wrapper after">' + this.imgTag(set, 'after') + this.label('After') + '</div>' +
+                '</div>';
+        }
+
+        cardHtml(c, idx) {
+            var set = c.sets && c.sets[0];
+            if (!set) {
+                return '';
+            }
+
+            var cardClass = CARD_CLASSES[this.cardDesign] || CARD_CLASSES.stacked;
+            var hasDesc = this.showCardDescription && c.desc && String(c.desc).trim() !== '';
+            var hasMultipleViews = c.sets.length > 1;
+
+            var titleHtml = this.showCaseTitle ? '<h3 class="ekwa-bag-card-title">' + esc(c.title) + '</h3>' : '';
+            var descHtml = hasDesc ? '<p class="ekwa-bag-card-desc">' + esc(c.desc) + '</p>' : '';
+            var footerHtml = hasMultipleViews
+                ? '<div class="ekwa-bag-card-footer">' +
+                  '<div class="ekwa-bag-card-views"><i class="fas fa-layer-group" aria-hidden="true"></i> ' + c.sets.length + ' views</div>' +
+                  '<span class="ekwa-bag-card-action">View All <i class="fas fa-arrow-right" aria-hidden="true"></i></span>' +
+                  '</div>'
+                : '';
+
+            var hasContent = this.showCaseTitle || hasDesc || hasMultipleViews;
+            var contentHtml = hasContent
+                ? '<div class="ekwa-bag-card-content">' + titleHtml + descHtml + footerHtml + '</div>'
+                : '';
+
+            var label = this.showCaseTitle && c.title
+                ? 'View case: ' + c.title
+                : 'View before and after case';
+
+            return '<article class="ekwa-bag-case-card ' + cardClass + (set.isCombined ? ' ekwa-bag-combined-card' : '') + '"' +
+                ' data-id="' + esc(c.id) + '" role="button" tabindex="0"' +
+                ' aria-label="' + esc(label) + '"' +
+                ' style="animation-delay: ' + (Math.min(idx, 12) * 0.08) + 's">' +
+                this.cardImagesHtml(set) +
+                contentHtml +
+                '</article>';
+        }
+
+        renderGrid() {
+            var self = this;
+
+            if (!this.elCardGrid) {
+                return;
+            }
+
             this.elCardGrid.classList.toggle('ekwa-bag-masonry-grid', this.cardDesign === 'masonry');
 
             if (this.cases.length === 0) {
-                // No cases at all - show "add from admin" message
-                this.elCardGrid.innerHTML = `
-                    <div class="ekwa-bag-empty-state">
-                        <i class="fas fa-images"></i>
-                        <h3>No Cases Found</h3>
-                        <p>Add your first before/after case from the admin panel.</p>
-                    </div>
-                `;
+                this.elCardGrid.innerHTML = this.emptyState(
+                    'fa-images',
+                    'No Cases Found',
+                    'Add your first before/after case from the admin panel.'
+                );
                 return;
             }
 
             if (this.filtered.length === 0) {
-                // Cases exist but none match filters
-                this.elCardGrid.innerHTML = `
-                    <div class="ekwa-bag-empty-state">
-                        <i class="fas fa-search"></i>
-                        <h3>No Results Found</h3>
-                        <p>Try selecting a different category</p>
-                    </div>
-                `;
+                this.elCardGrid.innerHTML = this.emptyState(
+                    'fa-search',
+                    'No Results Found',
+                    'Try selecting a different category'
+                );
                 return;
             }
 
-            let html = '';
+            this.elCardGrid.innerHTML = this.filtered.map(function(c, idx) {
+                return self.cardHtml(c, idx);
+            }).join('');
 
-            this.filtered.forEach(function(c, idx) {
-                const set = c.sets[0];
-                const isCombined = set.isCombined || false;
-                
-                // Debug log
-                console.log('Case set data:', set, 'isCombined:', isCombined);
-                
-                const beforeAttrs = `src="${set.before}" alt="${set.beforeAlt || 'Before'}"${set.beforeWidth ? ` width="${set.beforeWidth}"` : ''}${set.beforeHeight ? ` height="${set.beforeHeight}"` : ''}`;
-                const afterAttrs = `src="${set.after}" alt="${set.afterAlt || 'After'}"${set.afterWidth ? ` width="${set.afterWidth}"` : ''}${set.afterHeight ? ` height="${set.afterHeight}"` : ''}`;
-                
-                // Generate card images HTML based on combined mode
-                let cardImagesHtml;
-                if (isCombined) {
-                    // Single combined image - show labels on left and right if enabled
-                    const beforeLabel = self.showLabels ? '<span class="ekwa-bag-card-img-label left">Before</span>' : '';
-                    const afterLabel = self.showLabels ? '<span class="ekwa-bag-card-img-label right">After</span>' : '';
-                    cardImagesHtml = `
-                        <div class="ekwa-bag-card-images ekwa-bag-combined-image">
-                            <div class="ekwa-bag-card-img-wrapper combined">
-                                <img ${beforeAttrs}>
-                                ${beforeLabel}
-                                ${afterLabel}
-                            </div>
-                        </div>`;
-                } else {
-                    // Separate before/after images
-                    const beforeLabel = self.showLabels ? '<span class="ekwa-bag-card-img-label">Before</span>' : '';
-                    const afterLabel = self.showLabels ? '<span class="ekwa-bag-card-img-label">After</span>' : '';
-                    cardImagesHtml = `
-                        <div class="ekwa-bag-card-images">
-                            <div class="ekwa-bag-card-img-wrapper">
-                                <img ${beforeAttrs}>
-                                ${beforeLabel}
-                            </div>
-                            <div class="ekwa-bag-card-separator"></div>
-                            <div class="ekwa-bag-card-img-wrapper after">
-                                <img ${afterAttrs}>
-                                ${afterLabel}
-                            </div>
-                        </div>`;
-                }
-                
-                const hasDesc = c.desc && String(c.desc).trim() !== '';
-                const hasMultipleViews = c.sets.length > 1;
-                const titleHtml = self.showCaseTitle ? `<h3 class="ekwa-bag-card-title">${c.title}</h3>` : '';
-                const descHtml = hasDesc ? `<p class="ekwa-bag-card-desc">${c.desc}</p>` : '';
-                const viewsHtml = hasMultipleViews
-                    ? `<div class="ekwa-bag-card-views"><i class="fas fa-layer-group"></i> ${c.sets.length} views</div>`
-                    : '';
-                const actionHtml = hasMultipleViews
-                    ? `<span class="ekwa-bag-card-action">View All <i class="fas fa-arrow-right"></i></span>`
-                    : '';
-                const footerHtml = hasMultipleViews
-                    ? `<div class="ekwa-bag-card-footer">${viewsHtml}${actionHtml}</div>`
-                    : '';
-                const hasCardContent = self.showCaseTitle || hasDesc || hasMultipleViews;
-                const contentHtml = hasCardContent
-                    ? `<div class="ekwa-bag-card-content">${titleHtml}${descHtml}${footerHtml}</div>`
-                    : '';
+            qsa('.ekwa-bag-case-card', this.elCardGrid).forEach(function(card) {
+                card.addEventListener('click', function(e) {
+                    // Ignore clicks that were part of a comparison-slider drag
+                    if (card.dataset.dragging === '1' || (e.target.closest && e.target.closest('.ekwa-bag-compare-handle'))) {
+                        return;
+                    }
+                    self.openModal(parseInt(card.dataset.id, 10));
+                });
 
-                html += `
-                    <article class="${cardClass}${isCombined ? ' ekwa-bag-combined-card' : ''}" data-id="${c.id}" style="animation-delay: ${idx * 0.08}s">
-                        ${cardImagesHtml}
-                        ${contentHtml}
-                    </article>
-                `;
-            });
-
-            this.elCardGrid.innerHTML = html;
-
-            // Bind click events
-            qsa('.' + cardClass, this.elCardGrid).forEach(function(card) {
-                card.addEventListener('click', function() {
-                    const id = parseInt(this.dataset.id);
-                    self.openModal(id);
+                card.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                        if (e.target !== card) {
+                            return; // Let inner controls (compare handle) keep their own keys
+                        }
+                        e.preventDefault();
+                        self.openModal(parseInt(card.dataset.id, 10));
+                    }
                 });
             });
+
+            this.initCompareSliders();
+        }
+
+        /* ----------------------------------------------------------
+         * Before/after comparison slider
+         * -------------------------------------------------------- */
+        initCompareSliders() {
+            qsa('.ekwa-bag-compare', this.elCardGrid).forEach(function(frame) {
+                var card = frame.closest('.ekwa-bag-case-card');
+                var handle = qs('.ekwa-bag-compare-handle', frame);
+                var dragging = false;
+                var startX = 0;
+
+                function setPos(pct) {
+                    pct = clamp(pct, 0, 100);
+                    frame.style.setProperty('--ekwa-compare-pos', pct + '%');
+                    if (handle) {
+                        handle.setAttribute('aria-valuenow', Math.round(pct));
+                    }
+                }
+
+                function pctFromClientX(clientX) {
+                    var rect = frame.getBoundingClientRect();
+                    if (!rect.width) {
+                        return 50;
+                    }
+                    return ((clientX - rect.left) / rect.width) * 100;
+                }
+
+                function onMove(e) {
+                    if (!dragging) {
+                        return;
+                    }
+                    // Only treat it as a drag past a small threshold, so a plain
+                    // click with a shaky hand still opens the case modal.
+                    if (card && Math.abs(e.clientX - startX) > 4) {
+                        card.dataset.dragging = '1';
+                    }
+                    e.preventDefault();
+                    setPos(pctFromClientX(e.clientX));
+                }
+
+                function onUp() {
+                    if (!dragging) {
+                        return;
+                    }
+                    dragging = false;
+                    frame.classList.remove('is-dragging');
+                    document.removeEventListener('pointermove', onMove);
+                    document.removeEventListener('pointerup', onUp);
+                    document.removeEventListener('pointercancel', onUp);
+                    // Release the click suppression after the click event has fired
+                    window.setTimeout(function() {
+                        if (card) {
+                            delete card.dataset.dragging;
+                        }
+                    }, 0);
+                }
+
+                frame.addEventListener('pointerdown', function(e) {
+                    dragging = true;
+                    startX = e.clientX;
+                    frame.classList.add('is-dragging');
+                    setPos(pctFromClientX(e.clientX));
+                    document.addEventListener('pointermove', onMove);
+                    document.addEventListener('pointerup', onUp);
+                    document.addEventListener('pointercancel', onUp);
+                });
+
+                // Follow the pointer on hover for a "no-click-needed" feel
+                frame.addEventListener('pointermove', function(e) {
+                    if (dragging || e.pointerType !== 'mouse') {
+                        return;
+                    }
+                    if (frame.dataset.hoverTrack === '1') {
+                        setPos(pctFromClientX(e.clientX));
+                    }
+                });
+
+                frame.addEventListener('pointerenter', function(e) {
+                    if (e.pointerType === 'mouse') {
+                        frame.dataset.hoverTrack = '1';
+                    }
+                });
+
+                frame.addEventListener('pointerleave', function() {
+                    delete frame.dataset.hoverTrack;
+                    if (!dragging) {
+                        setPos(50);
+                    }
+                });
+
+                if (handle) {
+                    handle.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                    });
+
+                    handle.addEventListener('keydown', function(e) {
+                        var current = parseFloat(handle.getAttribute('aria-valuenow')) || 50;
+                        var step = e.shiftKey ? 10 : 5;
+
+                        if (e.key === 'ArrowLeft') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setPos(current - step);
+                        } else if (e.key === 'ArrowRight') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setPos(current + step);
+                        } else if (e.key === 'Home') {
+                            e.preventDefault();
+                            setPos(0);
+                        } else if (e.key === 'End') {
+                            e.preventDefault();
+                            setPos(100);
+                        }
+                    });
+                }
+            });
+        }
+
+        /* ----------------------------------------------------------
+         * Modal
+         * -------------------------------------------------------- */
+        isModalOpen() {
+            return !!this.elModal && this.elModal.classList.contains('active');
         }
 
         openModal(id) {
-            this.currentCase = this.cases.find(c => c.id === id);
-            this.currentCaseIdx = this.filtered.findIndex(c => c.id === id);
+            if (!this.elModal || isNaN(id)) {
+                return;
+            }
+
+            var found = this.filtered.findIndex(function(c) {
+                return c.id === id;
+            });
+
+            if (found === -1) {
+                return;
+            }
+
+            this.currentCaseIdx = found;
+            this.currentCase = this.filtered[found];
             this.currentViewIdx = 0;
-            
+            this.lastFocused = document.activeElement;
+
             this.elModal.classList.add('active');
+            this.elModal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
-            
+
             this.updateModal();
+
+            if (this.elModalClose) {
+                this.elModalClose.focus();
+            }
         }
 
         closeModal() {
+            if (!this.elModal) {
+                return;
+            }
+
             this.elModal.classList.remove('active');
+            this.elModal.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
+
+            if (this.lastFocused && typeof this.lastFocused.focus === 'function') {
+                this.lastFocused.focus();
+            }
+            this.lastFocused = null;
+        }
+
+        trapFocus(e) {
+            if (!this.elModalContent) {
+                return;
+            }
+
+            var focusable = qsa(FOCUSABLE, this.elModalContent).filter(function(el) {
+                return el.offsetParent !== null;
+            });
+
+            if (focusable.length === 0) {
+                return;
+            }
+
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         }
 
         updateModal() {
-            const self = this;
-            const view = this.currentCase.sets[this.currentViewIdx];
-            const isCombined = view.isCombined || false;
-            const mainCatLabel = this.categoryTree[this.currentCase.mainCat]?.label || '';
-            const subCatObj = this.categoryTree[this.currentCase.mainCat]?.subCats?.find(s => s.key === this.currentCase.subCat);
-            const subCatLabel = subCatObj?.label || '';
+            var self = this;
 
-            this.elModalBreadcrumb.textContent = `${mainCatLabel} › ${subCatLabel}`;
-            if (this.showCaseTitle) {
-                this.elModalTitle.textContent = this.currentCase.title;
-                this.elModalTitle.style.display = '';
-            } else {
-                this.elModalTitle.textContent = '';
-                this.elModalTitle.style.display = 'none';
+            if (!this.currentCase) {
+                return;
             }
 
-            const hasDesc = this.currentCase.desc && String(this.currentCase.desc).trim() !== '';
-            if (hasDesc) {
-                this.elModalDesc.innerHTML = `<p>${this.currentCase.desc}</p>`;
-                this.elModalDesc.style.display = '';
-            } else {
-                this.elModalDesc.innerHTML = '';
-                this.elModalDesc.style.display = 'none';
+            var view = this.currentCase.sets[this.currentViewIdx];
+            if (!view) {
+                return;
+            }
+
+            var isCombined = !!view.isCombined;
+            var mainCat = this.categoryTree[this.currentCase.mainCat];
+            var mainCatLabel = mainCat ? mainCat.label : '';
+            var subCatObj = (mainCat && Array.isArray(mainCat.subCats))
+                ? mainCat.subCats.find(function(s) { return s.key === self.currentCase.subCat; })
+                : null;
+            var subCatLabel = subCatObj ? subCatObj.label : '';
+
+            if (this.elModalBreadcrumb) {
+                this.elModalBreadcrumb.textContent = [mainCatLabel, subCatLabel]
+                    .filter(function(part) { return part; })
+                    .join(' › ');
+            }
+
+            if (this.elModalTitle) {
+                if (this.showCaseTitle) {
+                    this.elModalTitle.textContent = this.currentCase.title;
+                    this.elModalTitle.style.display = '';
+                } else {
+                    this.elModalTitle.textContent = '';
+                    this.elModalTitle.style.display = 'none';
+                }
+            }
+
+            if (this.elModalDesc) {
+                var hasDesc = this.currentCase.desc && String(this.currentCase.desc).trim() !== '';
+                if (hasDesc) {
+                    this.elModalDesc.innerHTML = '<p>' + esc(this.currentCase.desc) + '</p>';
+                    this.elModalDesc.style.display = '';
+                } else {
+                    this.elModalDesc.innerHTML = '';
+                    this.elModalDesc.style.display = 'none';
+                }
             }
 
             if (this.elModalThumbsSection) {
                 this.elModalThumbsSection.style.display = this.currentCase.sets.length > 1 ? '' : 'none';
             }
-            
-            // Handle combined vs separate image display
-            const elModalImages = qs('#ekwa-bag-modalImages');
-            if (isCombined) {
-                // Single combined image - hide after image box and expand before to full width
-                elModalImages.classList.add('ekwa-bag-combined-modal');
-                if (!this.showLabels) {
-                    elModalImages.classList.add('ekwa-bag-no-labels');
-                } else {
-                    elModalImages.classList.remove('ekwa-bag-no-labels');
-                }
-                
-                this.elModalBefore.setAttribute('src', view.before);
-                this.elModalBefore.setAttribute('alt', view.beforeAlt || 'Combined Before/After');
-                if (view.beforeWidth) this.elModalBefore.setAttribute('width', view.beforeWidth);
-                if (view.beforeHeight) this.elModalBefore.setAttribute('height', view.beforeHeight);
-            } else {
-                // Separate before/after images
-                elModalImages.classList.remove('ekwa-bag-combined-modal');
-                if (!this.showLabels) {
-                    elModalImages.classList.add('ekwa-bag-no-labels');
-                } else {
-                    elModalImages.classList.remove('ekwa-bag-no-labels');
-                }
-                
-                // Update modal images with proper alt text and dimensions
-                this.elModalBefore.setAttribute('src', view.before);
-                this.elModalBefore.setAttribute('alt', view.beforeAlt || 'Before');
-                if (view.beforeWidth) this.elModalBefore.setAttribute('width', view.beforeWidth);
-                if (view.beforeHeight) this.elModalBefore.setAttribute('height', view.beforeHeight);
-                
-                this.elModalAfter.setAttribute('src', view.after);
-                this.elModalAfter.setAttribute('alt', view.afterAlt || 'After');
-                if (view.afterWidth) this.elModalAfter.setAttribute('width', view.afterWidth);
-                if (view.afterHeight) this.elModalAfter.setAttribute('height', view.afterHeight);
+
+            if (this.elModalImages) {
+                this.elModalImages.classList.toggle('ekwa-bag-combined-modal', isCombined);
+                this.elModalImages.classList.toggle('ekwa-bag-no-labels', !this.showLabels);
             }
-            
-            this.elModalViewCount.textContent = this.currentCase.sets.length;
-            this.elModalCurrentNum.textContent = this.currentCaseIdx + 1;
-            this.elModalTotalNum.textContent = this.filtered.length;
 
-            // Thumbnails
-            let thumbsHtml = '';
-            this.currentCase.sets.forEach(function(s, i) {
-                const thumbCombined = s.isCombined || false;
-                if (thumbCombined) {
-                    // Combined image - show single thumbnail
-                    thumbsHtml += `
-                        <div class="ekwa-bag-modal-thumb ekwa-bag-combined-thumb ${i === self.currentViewIdx ? 'active' : ''}" data-idx="${i}">
-                            <img src="${s.before}" alt="${s.beforeAlt || 'Combined Before/After'}">
-                        </div>
-                    `;
-                } else {
-                    // Separate images - show both thumbnails
-                    thumbsHtml += `
-                        <div class="ekwa-bag-modal-thumb ${i === self.currentViewIdx ? 'active' : ''}" data-idx="${i}">
-                            <img src="${s.before}" alt="${s.beforeAlt || 'Before'}">
-                            <img src="${s.after}" alt="${s.afterAlt || 'After'}">
-                        </div>
-                    `;
+            this.setModalImage(this.elModalBefore, view.before, view.beforeAlt || (isCombined ? 'Before and after' : 'Before'), view.beforeWidth, view.beforeHeight);
+            if (!isCombined) {
+                this.setModalImage(this.elModalAfter, view.after, view.afterAlt || 'After', view.afterWidth, view.afterHeight);
+            }
+
+            if (this.elModalViewCount) {
+                this.elModalViewCount.textContent = this.currentCase.sets.length;
+            }
+            if (this.elModalCurrentNum) {
+                this.elModalCurrentNum.textContent = this.currentCaseIdx + 1;
+            }
+            if (this.elModalTotalNum) {
+                this.elModalTotalNum.textContent = this.filtered.length;
+            }
+
+            this.renderModalThumbs();
+
+            if (this.elModalPrev) {
+                this.elModalPrev.disabled = this.currentCaseIdx === 0;
+            }
+            if (this.elModalNext) {
+                this.elModalNext.disabled = this.currentCaseIdx === this.filtered.length - 1;
+            }
+        }
+
+        setModalImage(el, src, alt, width, height) {
+            if (!el) {
+                return;
+            }
+            el.setAttribute('src', String(src || ''));
+            el.setAttribute('alt', String(alt || ''));
+            if (width) {
+                el.setAttribute('width', width);
+            }
+            if (height) {
+                el.setAttribute('height', height);
+            }
+        }
+
+        renderModalThumbs() {
+            var self = this;
+
+            if (!this.elModalThumbs) {
+                return;
+            }
+
+            this.elModalThumbs.innerHTML = this.currentCase.sets.map(function(s, i) {
+                // Not lazy: the strip is on screen the moment the modal opens
+                var active = i === self.currentViewIdx ? ' active' : '';
+                var images = '<img src="' + escUrl(s.before) + '" alt="' + esc(s.beforeAlt || 'Before') + '">';
+
+                if (!s.isCombined) {
+                    images += '<img src="' + escUrl(s.after) + '" alt="' + esc(s.afterAlt || 'After') + '">';
                 }
-            });
-            this.elModalThumbs.innerHTML = thumbsHtml;
 
-            // Bind thumbnail click
+                return '<button type="button" class="ekwa-bag-modal-thumb' + (s.isCombined ? ' ekwa-bag-combined-thumb' : '') + active + '"' +
+                    ' data-idx="' + i + '" aria-label="View ' + (i + 1) + '">' + images + '</button>';
+            }).join('');
+
             qsa('.ekwa-bag-modal-thumb', this.elModalThumbs).forEach(function(thumb) {
                 thumb.addEventListener('click', function() {
-                    self.currentViewIdx = parseInt(this.dataset.idx);
+                    self.currentViewIdx = parseInt(this.dataset.idx, 10) || 0;
                     self.updateModal();
                 });
             });
-
-            // Nav buttons
-            this.elModalPrev.disabled = this.currentCaseIdx === 0;
-            this.elModalNext.disabled = this.currentCaseIdx === this.filtered.length - 1;
         }
 
         navCase(dir) {
-            if (dir === -1 && this.currentCaseIdx > 0) {
-                this.currentCaseIdx--;
-            } else if (dir === 1 && this.currentCaseIdx < this.filtered.length - 1) {
-                this.currentCaseIdx++;
+            var next = this.currentCaseIdx + dir;
+
+            if (next < 0 || next >= this.filtered.length) {
+                return;
             }
-            
-            this.currentCase = this.filtered[this.currentCaseIdx];
+
+            this.currentCaseIdx = next;
+            this.currentCase = this.filtered[next];
             this.currentViewIdx = 0;
             this.updateModal();
         }
     }
 
-    // Initialize when document is ready
+    /* ---------------------------------------------------------------
+     * Boot
+     * ------------------------------------------------------------- */
+    function initGallery() {
+        qsa('.ekwa-bag-wrapper').forEach(function(wrapper) {
+            if (wrapper.dataset.ekwaInit === '1') {
+                return;
+            }
+            wrapper.dataset.ekwaInit = '1';
+
+            var instance = wrapper.getAttribute('data-instance');
+            var data = null;
+
+            if (window.ekwaBagData && instance && window.ekwaBagData[instance]) {
+                data = window.ekwaBagData[instance];
+            } else if (typeof ekwaBagFrontend !== 'undefined') {
+                data = ekwaBagFrontend;
+            }
+
+            if (!data) {
+                return;
+            }
+
+            new EKWABeforeAfterGallery(wrapper, data);
+        });
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initGallery);
     } else {
         initGallery();
     }
 
-    function initGallery() {
-        if (document.querySelector('.ekwa-bag-wrapper')) {
-            new EKWABeforeAfterGallery();
-        }
-    }
+    // Expose for galleries injected after page load (AJAX / page builders)
+    window.ekwaBagInitGalleries = initGallery;
 
 })();

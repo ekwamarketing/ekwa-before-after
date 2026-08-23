@@ -40,6 +40,18 @@ class EKWA_BAG_Watermark {
     public function reload_settings() {
         $this->load_settings();
     }
+
+    /**
+     * Diagnostic logging - only writes when WP_DEBUG is on.
+     *
+     * These run per image on every page view, so they must stay quiet on
+     * production sites.
+     */
+    private function log($message) {
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log('EKWA BAG Watermark: ' . $message);
+        }
+    }
     
     /**
      * Detect available image processing library
@@ -194,8 +206,8 @@ class EKWA_BAG_Watermark {
         update_post_meta($attachment_id, '_ekwa_bag_watermark_version', time()); // For cache busting
         
         // Debug log
-        error_log(sprintf(
-            'EKWA Watermark Applied: ID=%d, Original=%s, Watermarked=%s, Size=%d bytes, Path stored=%s',
+        $this->log(sprintf(
+            'Applied: ID=%d, Original=%s, Watermarked=%s, Size=%d bytes, Path stored=%s',
             $attachment_id,
             basename($original_path),
             basename($watermarked_path),
@@ -764,7 +776,7 @@ class EKWA_BAG_Watermark {
      */
     public function get_watermarked_url($attachment_id, $size = 'large') {
         if (!$this->is_watermarked($attachment_id)) {
-            error_log("EKWA get_watermarked_url: ID=$attachment_id is NOT marked as watermarked");
+            $this->log("get_watermarked_url: ID=$attachment_id is NOT marked as watermarked");
             return wp_get_attachment_image_url($attachment_id, $size);
         }
         
@@ -777,7 +789,7 @@ class EKWA_BAG_Watermark {
         
         $version = get_post_meta($attachment_id, '_ekwa_bag_watermark_version', true);
         
-        error_log("EKWA get_watermarked_url: ID=$attachment_id, watermarked_file=$watermarked_file, exists=" . (file_exists($watermarked_file) ? 'YES' : 'NO'));
+        $this->log("get_watermarked_url: ID=$attachment_id, watermarked_file=$watermarked_file, exists=" . ($watermarked_file && file_exists($watermarked_file) ? 'YES' : 'NO'));
         
         if ($watermarked_file && file_exists($watermarked_file)) {
             // Convert file path to URL
@@ -793,12 +805,12 @@ class EKWA_BAG_Watermark {
                 $url .= '?v=' . $version;
             }
             
-            error_log("EKWA get_watermarked_url: basedir=$basedir, baseurl=$baseurl, Returning URL: $url");
+            $this->log("get_watermarked_url: basedir=$basedir, baseurl=$baseurl, Returning URL: $url");
             return $url;
         }
         
         // Fallback to original
-        error_log("EKWA get_watermarked_url: Falling back to original for ID=$attachment_id");
+        $this->log("get_watermarked_url: Falling back to original for ID=$attachment_id");
         return wp_get_attachment_image_url($attachment_id, $size);
     }
     

@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.2.8
+ * Version: 1.3.0
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -31,7 +31,7 @@ $myUpdateChecker->setBranch('main');
 
 
 //  plugin constants
-define('EKWA_BAG_VERSION', '1.4.1');
+define('EKWA_BAG_VERSION', '1.3.0');
 define('EKWA_BAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('EKWA_BAG_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -322,32 +322,148 @@ class EKWA_Before_After_Gallery {
     
     /**
      * Frontend enqueue scripts
+     *
+     * Gallery assets are only ever queued on pages that actually use one of
+     * the shortcodes. Galleries rendered outside post_content (page builders,
+     * widgets, theme templates) are covered by the shortcode callbacks, which
+     * call enqueue_frontend_assets() themselves.
      */
     public function frontend_enqueue_scripts() {
-        global $post;
-        
-        $has_gallery = is_a($post, 'WP_Post') && has_shortcode($post->post_content, 'ekwa_gallery');
-        $has_carousel = is_a($post, 'WP_Post') && has_shortcode($post->post_content, 'ekwa_category_carousel');
-        
-        if ($has_gallery) {
-            wp_enqueue_style('ekwa-bag-fonts', 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap', array(), null);
-            wp_enqueue_style('ekwa-bag-fontawesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', array(), '6.4.0');
-            wp_enqueue_style('ekwa-bag-gallery', EKWA_BAG_PLUGIN_URL . 'assets/css/gallery.css', array(), EKWA_BAG_VERSION);
-            
-            wp_enqueue_script('ekwa-bag-gallery', EKWA_BAG_PLUGIN_URL . 'assets/js/gallery.js', array(), EKWA_BAG_VERSION, true);
-            
-            wp_localize_script('ekwa-bag-gallery', 'ekwaBagFrontend', array(
-                'ajaxUrl' => admin_url('admin-ajax.php'),
-                'nonce'   => wp_create_nonce('ekwa_bag_frontend_nonce'),
-            ));
+        if ($this->page_has_shortcode('ekwa_gallery')) {
+            $this->enqueue_frontend_assets('gallery');
         }
-        
-        if ($has_carousel) {
-            wp_enqueue_style('ekwa-bag-fonts', 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap', array(), null);
-            wp_enqueue_style('ekwa-bag-fontawesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', array(), '6.4.0');
-            wp_enqueue_style('ekwa-bag-carousel', EKWA_BAG_PLUGIN_URL . 'assets/css/carousel.css', array(), EKWA_BAG_VERSION);
-            
-            wp_enqueue_script('ekwa-bag-carousel', EKWA_BAG_PLUGIN_URL . 'assets/js/carousel.js', array(), EKWA_BAG_VERSION, true);
+
+        if ($this->page_has_shortcode('ekwa_category_carousel')) {
+            $this->enqueue_frontend_assets('carousel');
+        }
+    }
+
+    /**
+     * Does the current page use the given shortcode?
+     *
+     * Filterable via ekwa_bag_load_assets so page builders that store content
+     * elsewhere can opt in.
+     */
+    private function page_has_shortcode($tag) {
+        global $post;
+
+        $found = is_a($post, 'WP_Post') && has_shortcode($post->post_content, $tag);
+
+        return (bool) apply_filters('ekwa_bag_load_assets', $found, $tag);
+    }
+
+    /**
+     * Resolved performance settings
+     */
+    public function get_perf_settings() {
+        static $perf = null;
+
+        if ($perf !== null) {
+            return $perf;
+        }
+
+        $settings = get_option('ekwa_bag_settings', array());
+
+        $perf = array(
+            'inline_css'         => !empty($settings['perf_inline_css']),
+            'defer_js'           => !empty($settings['perf_defer_js']),
+            'lazyload'           => self::sanitize_choice($settings['perf_lazyload'] ?? '', array('none', 'native', 'lazysizes'), 'native'),
+            'lazysizes_fallback' => !isset($settings['perf_lazysizes_fallback']) || !empty($settings['perf_lazysizes_fallback']),
+        );
+
+        return $perf;
+    }
+
+    /**
+     * Read a plugin asset from disk (for the inline-assets option)
+     */
+    private function get_asset_contents($relative_path) {
+        $path = EKWA_BAG_PLUGIN_DIR . $relative_path;
+
+        if (!is_readable($path)) {
+            return '';
+        }
+
+        $contents = file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions -- reading a bundled asset
+
+        return $contents === false ? '' : $contents;
+    }
+
+    /**
+     * Tiny loader that pulls the gallery script in on the first user
+     * interaction. Galleries already inside the viewport on load are started
+     * straight away, so an above-the-fold gallery never sits empty.
+     */
+    private function get_interaction_loader($src, $selector) {
+        return sprintf(
+            '(function(){var s=%s,sel=%s,done=false,' .
+            'ev=["mousemove","scroll","click","touchstart","keydown","wheel"];' .
+            'function go(){if(done){return;}done=true;' .
+            'ev.forEach(function(n){window.removeEventListener(n,go);});' .
+            'var el=document.createElement("script");el.src=s;el.async=false;' .
+            '(document.body||document.head).appendChild(el);}' .
+            'ev.forEach(function(n){window.addEventListener(n,go,{passive:true});});' .
+            'function inView(){var w=document.querySelector(sel);if(!w){return;}' .
+            'var h=window.innerHeight||document.documentElement.clientHeight;' .
+            'if(w.getBoundingClientRect().top<h){go();}}' .
+            'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",inView);}else{inView();}' .
+            '})();',
+            wp_json_encode($src),
+            wp_json_encode($selector)
+        );
+    }
+
+    /**
+     * Queue the frontend assets for one of the two display modes.
+     *
+     * Safe to call more than once - the second call is a no-op.
+     */
+    public function enqueue_frontend_assets($type = 'gallery') {
+        static $done = array();
+
+        if (isset($done[$type])) {
+            return;
+        }
+        $done[$type] = true;
+
+        $perf = $this->get_perf_settings();
+        $is_carousel = ($type === 'carousel');
+
+        $handle   = $is_carousel ? 'ekwa-bag-carousel' : 'ekwa-bag-gallery';
+        $css_file = $is_carousel ? 'assets/css/carousel.css' : 'assets/css/gallery.css';
+        $js_file  = $is_carousel ? 'assets/js/carousel.js' : 'assets/js/gallery.js';
+        $selector = $is_carousel ? '.ekwa-bag-carousel-wrapper' : '.ekwa-bag-wrapper';
+
+        // No webfont or icon-font requests: the gallery inherits the site's
+        // typography and uses the Font Awesome the theme already loads.
+
+        // Stylesheet - inlined or linked
+        if ($perf['inline_css']) {
+            wp_register_style($handle, false, array(), EKWA_BAG_VERSION);
+            wp_enqueue_style($handle);
+            wp_add_inline_style($handle, $this->get_asset_contents($css_file));
+        } else {
+            wp_enqueue_style($handle, EKWA_BAG_PLUGIN_URL . $css_file, array(), EKWA_BAG_VERSION);
+        }
+
+        // Script - deferred until interaction, or linked as usual.
+        // Note: the data object is attached by the shortcode callbacks as a
+        // "before" inline script, so it is always defined first.
+        if ($perf['defer_js']) {
+            wp_register_script($handle, '', array(), EKWA_BAG_VERSION, true);
+            wp_enqueue_script($handle);
+            wp_add_inline_script(
+                $handle,
+                $this->get_interaction_loader(EKWA_BAG_PLUGIN_URL . $js_file . '?ver=' . EKWA_BAG_VERSION, $selector),
+                'after'
+            );
+        } else {
+            wp_enqueue_script($handle, EKWA_BAG_PLUGIN_URL . $js_file, array(), EKWA_BAG_VERSION, true);
+        }
+
+        // lazysizes-compatible fallback, only when the theme has no lazysizes
+        if ($perf['lazyload'] === 'lazysizes' && $perf['lazysizes_fallback']) {
+            wp_add_inline_script($handle, $this->get_asset_contents('assets/js/lazyload-fallback.js'), 'before');
         }
     }
     
@@ -363,49 +479,101 @@ class EKWA_Before_After_Gallery {
      * Render shortcode
      */
     public function render_shortcode($atts) {
+        static $gallery_instance = 0;
+        $gallery_instance++;
+
         $atts = shortcode_atts(array(
             'category'    => '',
             'limit'       => -1,
-            'columns'     => 3,
+            'columns'     => '',      // Override "cards per row" from settings
+            'design'      => '',      // Override card design from settings
+            'filter'      => '',      // Override category filter style from settings
             'show_filter' => 'yes',
         ), $atts, 'ekwa_gallery');
-        
+
         // Get cases data
         $cases = $this->get_cases_data($atts);
         $categories = $this->get_categories_tree();
-        
-        // Ensure scripts are loaded
-        wp_enqueue_style('ekwa-bag-fonts', 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap', array(), null);
-        wp_enqueue_style('ekwa-bag-fontawesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', array(), '6.4.0');
-        wp_enqueue_style('ekwa-bag-gallery', EKWA_BAG_PLUGIN_URL . 'assets/css/gallery.css', array(), EKWA_BAG_VERSION);
-        
-        wp_enqueue_script('ekwa-bag-gallery', EKWA_BAG_PLUGIN_URL . 'assets/js/gallery.js', array(), EKWA_BAG_VERSION, true);
-        
+
+        // Ensure assets are loaded (no-op if wp_enqueue_scripts already did it)
+        $this->enqueue_frontend_assets('gallery');
+
         // Get settings for card design
         $settings = get_option('ekwa_bag_settings', array());
-        $card_design = isset($settings['card_design']) ? $settings['card_design'] : 'stacked';
+        $perf = $this->get_perf_settings();
+        $card_design = self::sanitize_choice(
+            $atts['design'] !== '' ? $atts['design'] : ($settings['card_design'] ?? ''),
+            self::get_card_designs(),
+            'stacked'
+        );
+        $filter_style = self::sanitize_choice(
+            $atts['filter'] !== '' ? $atts['filter'] : ($settings['filter_style'] ?? ''),
+            self::get_filter_styles(),
+            'tags'
+        );
         $show_labels = isset($settings['show_before_after_labels']) ? $settings['show_before_after_labels'] : 1;
         $show_case_title = isset($settings['show_case_title']) ? $settings['show_case_title'] : 1;
-        $mobile_filter_style = isset($settings['mobile_filter_style']) ? $settings['mobile_filter_style'] : 'dropdown';
+        $show_card_description = isset($settings['show_card_description']) ? $settings['show_card_description'] : 1;
+        $transparent_bg = isset($settings['transparent_bg']) ? $settings['transparent_bg'] : 1;
+        $mobile_filter_style = self::sanitize_choice(
+            $settings['mobile_filter_style'] ?? '',
+            array('dropdown', 'scroll', 'compact', 'wrap'),
+            'dropdown'
+        );
+
+        // Cards per row: shortcode attribute wins over the saved setting
+        $cards_per_row = $atts['columns'] !== '' ? absint($atts['columns']) : absint($settings['cards_per_row'] ?? 3);
+        $cards_per_row = min(6, max(1, $cards_per_row));
 
         // Use inline script to pass data reliably
-        $json_data = json_encode(array(
+        $json_data = wp_json_encode(array(
             'ajaxUrl'           => admin_url('admin-ajax.php'),
             'nonce'             => wp_create_nonce('ekwa_bag_frontend_nonce'),
             'cases'             => $cases,
             'categories'        => $categories,
             'cardDesign'        => $card_design,
+            'filterStyle'       => $filter_style,
             'showLabels'        => $show_labels,
             'showCaseTitle'     => $show_case_title,
+            'showCardDescription' => $show_card_description,
             'mobileFilterStyle' => $mobile_filter_style,
-            'debug'             => $this->get_debug_info(),
+            'lazyLoad'          => $perf['lazyload'],
         ));
-        
-        wp_add_inline_script('ekwa-bag-gallery', 'var ekwaBagFrontend = ' . $json_data . ';', 'before');
-        
+
+        // Each shortcode instance gets its own bucket so several galleries can
+        // live on the same page; ekwaBagFrontend stays as the first instance
+        // for backwards compatibility.
+        $inline = 'window.ekwaBagData = window.ekwaBagData || {}; window.ekwaBagData[' . $gallery_instance . '] = ' . $json_data . ';';
+        if ($gallery_instance === 1) {
+            $inline .= ' var ekwaBagFrontend = window.ekwaBagData[1];';
+        }
+        wp_add_inline_script('ekwa-bag-gallery', $inline, 'before');
+
         ob_start();
         include EKWA_BAG_PLUGIN_DIR . 'includes/frontend/gallery-template.php';
         return ob_get_clean();
+    }
+
+    /**
+     * Available gallery card designs
+     */
+    public static function get_card_designs() {
+        return array('stacked', 'side-by-side', 'overlay', 'minimal', 'masonry', 'slider', 'diagonal', 'polaroid', 'spotlight');
+    }
+
+    /**
+     * Available category filter styles
+     */
+    public static function get_filter_styles() {
+        return array('tags', 'dropdown', 'tabs', 'sidebar');
+    }
+
+    /**
+     * Return $value when it is one of $allowed, otherwise $default
+     */
+    public static function sanitize_choice($value, $allowed, $default) {
+        $value = is_string($value) ? sanitize_text_field($value) : '';
+        return in_array($value, $allowed, true) ? $value : $default;
     }
     
     /**
@@ -464,11 +632,8 @@ class EKWA_Before_After_Gallery {
             $settings['carousel']['title_text'] = $atts['title'];
         }
         
-        // Enqueue assets
-        wp_enqueue_style('ekwa-bag-fonts', 'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap', array(), null);
-        wp_enqueue_style('ekwa-bag-fontawesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', array(), '6.4.0');
-        wp_enqueue_style('ekwa-bag-carousel', EKWA_BAG_PLUGIN_URL . 'assets/css/carousel.css', array(), EKWA_BAG_VERSION);
-        wp_enqueue_script('ekwa-bag-carousel', EKWA_BAG_PLUGIN_URL . 'assets/js/carousel.js', array(), EKWA_BAG_VERSION, true);
+        // Enqueue assets (no-op if wp_enqueue_scripts already did it)
+        $this->enqueue_frontend_assets('carousel');
         
         // Pass data via inline script for this instance
         $carousel_instance_id = $carousel_instance;
@@ -604,14 +769,6 @@ class EKWA_Before_After_Gallery {
                             $single_id = absint($set['single_image']);
                             
                             if ($single_id) {
-                                $is_watermarked = $this->watermark ? $this->watermark->is_watermarked($single_id) : false;
-                                
-                                error_log(sprintf(
-                                    'EKWA Gallery Single Image Check: ID=%d (watermarked=%s)',
-                                    $single_id,
-                                    $is_watermarked ? 'YES' : 'NO'
-                                ));
-                                
                                 // Use watermarked URL if available
                                 $image_url = $this->watermark ? $this->watermark->get_display_url($single_id, 'large') : null;
                                 if (!$image_url) {
@@ -644,14 +801,6 @@ class EKWA_Before_After_Gallery {
                                         'afterHeight' => $image_height,
                                         'isCombined' => true,
                                     );
-                                    
-                                    error_log(sprintf(
-                                        'EKWA Gallery Single Image Data: URL=%s (alt=%s, %dx%d)',
-                                        $image_url,
-                                        $image_alt ?: 'none',
-                                        $image_width,
-                                        $image_height
-                                    ));
                                 }
                             }
                         } else {
@@ -660,18 +809,6 @@ class EKWA_Before_After_Gallery {
                             $after_id = isset($set['after']) ? absint($set['after']) : 0;
                         
                         if ($before_id && $after_id) {
-                            // Debug watermark status
-                            $before_is_watermarked = $this->watermark ? $this->watermark->is_watermarked($before_id) : false;
-                            $after_is_watermarked = $this->watermark ? $this->watermark->is_watermarked($after_id) : false;
-                            
-                            error_log(sprintf(
-                                'EKWA Gallery Image Check: Before ID=%d (watermarked=%s), After ID=%d (watermarked=%s)',
-                                $before_id,
-                                $before_is_watermarked ? 'YES' : 'NO',
-                                $after_id,
-                                $after_is_watermarked ? 'YES' : 'NO'
-                            ));
-                            
                             // Use watermarked URLs if available (with cache busting)
                             $before_url = $this->watermark ? $this->watermark->get_display_url($before_id, 'large') : null;
                             if (!$before_url) {
@@ -684,13 +821,7 @@ class EKWA_Before_After_Gallery {
                                 $after_url = wp_get_attachment_image_url($after_id, 'large');
                                 if (!$after_url) $after_url = wp_get_attachment_image_url($after_id, 'full');
                             }
-                            
-                            error_log(sprintf(
-                                'EKWA Gallery URLs: Before=%s, After=%s',
-                                $before_url,
-                                $after_url
-                            ));
-                            
+
                             if ($before_url && $after_url) {
                                 // Get image metadata for alt text and dimensions
                                 $before_alt = get_post_meta($before_id, '_wp_attachment_image_alt', true);
@@ -727,19 +858,6 @@ class EKWA_Before_After_Gallery {
                                     'afterWidth' => $after_width,
                                     'afterHeight' => $after_height,
                                 );
-                                
-                                // Debug log
-                                error_log(sprintf(
-                                    'EKWA Gallery Set Data: Before=%s (alt=%s, %dx%d), After=%s (alt=%s, %dx%d)',
-                                    $before_url,
-                                    $before_alt ?: 'none',
-                                    $before_width,
-                                    $before_height,
-                                    $after_url,
-                                    $after_alt ?: 'none',
-                                    $after_width,
-                                    $after_height
-                                ));
                             }
                         }
                         } // End of else block for separate before/after images
@@ -762,65 +880,6 @@ class EKWA_Before_After_Gallery {
         }
         
         return $cases;
-    }
-    
-    /**
-     * Debug helper - get info about all cases
-     */
-    private function get_debug_info() {
-        $debug = array(
-            'function_called' => true,
-            'timestamp' => current_time('mysql'),
-        );
-        
-        $args = array(
-            'post_type'      => 'ekwa_bag_case',
-            'post_status'    => 'any',
-            'posts_per_page' => -1,
-        );
-        
-        $query = new WP_Query($args);
-        
-        $debug['query_args'] = $args;
-        $debug['total_posts'] = $query->found_posts;
-        $debug['posts'] = array();
-        
-        if ($query->have_posts()) {
-            while ($query->have_posts()) {
-                $query->the_post();
-                $post_id = get_the_ID();
-                $image_sets_raw = get_post_meta($post_id, '_ekwa_bag_image_sets', true);
-                
-                // Try to get image URLs
-                $processed_sets = array();
-                if (!empty($image_sets_raw) && is_array($image_sets_raw)) {
-                    foreach ($image_sets_raw as $set) {
-                        $before_id = isset($set['before']) ? absint($set['before']) : 0;
-                        $after_id = isset($set['after']) ? absint($set['after']) : 0;
-                        $before_url = $before_id ? wp_get_attachment_image_url($before_id, 'large') : false;
-                        $after_url = $after_id ? wp_get_attachment_image_url($after_id, 'large') : false;
-                        
-                        $processed_sets[] = array(
-                            'before_id' => $before_id,
-                            'after_id' => $after_id,
-                            'before_url' => $before_url,
-                            'after_url' => $after_url,
-                        );
-                    }
-                }
-                
-                $debug['posts'][] = array(
-                    'id'              => $post_id,
-                    'title'           => get_the_title(),
-                    'status'          => get_post_status(),
-                    'image_sets_raw'  => $image_sets_raw,
-                    'processed_sets'  => $processed_sets,
-                );
-            }
-            wp_reset_postdata();
-        }
-        
-        return $debug;
     }
     
     /**
@@ -923,12 +982,15 @@ class EKWA_Before_After_Gallery {
         }
         
         // Save image sets
-        if (isset($_POST['ekwa_bag_image_sets'])) {
+        if (isset($_POST['ekwa_bag_image_sets']) && is_array($_POST['ekwa_bag_image_sets'])) {
             $settings = get_option('ekwa_bag_settings', array());
             $pair_as_one_image = isset($settings['pair_as_one_image']) ? $settings['pair_as_one_image'] : 0;
-            
+
             $image_sets = array();
             foreach ($_POST['ekwa_bag_image_sets'] as $set) {
+                if (!is_array($set)) {
+                    continue;
+                }
                 if ($pair_as_one_image) {
                     // Single combined image mode
                     if (!empty($set['single_image'])) {
@@ -980,18 +1042,35 @@ class EKWA_Before_After_Gallery {
     }
     
     /**
-     * Output dynamic CSS based on settings
+     * Output dynamic CSS based on settings (wp_head)
      */
     public function output_dynamic_css() {
         global $post;
         $has_gallery = is_a($post, 'WP_Post') && has_shortcode($post->post_content, 'ekwa_gallery');
         $has_carousel = is_a($post, 'WP_Post') && has_shortcode($post->post_content, 'ekwa_category_carousel');
-        
+
         if (!$has_gallery && !$has_carousel) {
             return;
         }
-        
-        $settings = get_option('ekwa_bag_settings', array());
+
+        echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
+    }
+
+    /**
+     * Build the dynamic <style> tag once per request.
+     *
+     * The shortcode templates call this too, so galleries rendered outside
+     * post_content (page builders, widgets, theme templates) still get the
+     * colours picked in the settings screen.
+     */
+    public function get_dynamic_css_tag() {
+        static $printed = false;
+
+        if ($printed) {
+            return '';
+        }
+        $printed = true;
+
         $defaults = array(
             'color_bg'          => '#f5f3f0',
             'color_card_bg'     => '#ffffff',
@@ -1000,36 +1079,20 @@ class EKWA_Before_After_Gallery {
             'color_accent'      => '#c9a87c',
             'color_accent_dark' => '#b08d5b',
             'color_border'      => '#e8e4df',
-            'cards_per_row'     => 3,
         );
-        $settings = wp_parse_args($settings, $defaults);
-        
-        ?>
-        <style id="ekwa-bag-dynamic-css">
-            .ekwa-bag-wrapper {
-                --ekwa-bg: <?php echo esc_attr($settings['color_bg']); ?>;
-                --ekwa-card-bg: <?php echo esc_attr($settings['color_card_bg']); ?>;
-                --ekwa-text: <?php echo esc_attr($settings['color_text']); ?>;
-                --ekwa-text-soft: <?php echo esc_attr($settings['color_text_soft']); ?>;
-                --ekwa-accent: <?php echo esc_attr($settings['color_accent']); ?>;
-                --ekwa-accent-dark: <?php echo esc_attr($settings['color_accent_dark']); ?>;
-                --ekwa-border: <?php echo esc_attr($settings['color_border']); ?>;
-                --ekwa-bag-cards-per-row: <?php echo absint($settings['cards_per_row']); ?>;
-            }
-            .ekwa-bag-card-grid {
-                grid-template-columns: repeat(<?php echo absint($settings['cards_per_row']); ?>, 1fr);
-            }
-            .ekwa-bag-carousel-wrapper {
-                --ekwa-bg: <?php echo esc_attr($settings['color_bg']); ?>;
-                --ekwa-card-bg: <?php echo esc_attr($settings['color_card_bg']); ?>;
-                --ekwa-text: <?php echo esc_attr($settings['color_text']); ?>;
-                --ekwa-text-soft: <?php echo esc_attr($settings['color_text_soft']); ?>;
-                --ekwa-accent: <?php echo esc_attr($settings['color_accent']); ?>;
-                --ekwa-accent-dark: <?php echo esc_attr($settings['color_accent_dark']); ?>;
-                --ekwa-border: <?php echo esc_attr($settings['color_border']); ?>;
-            }
-        </style>
-        <?php
+        $settings = wp_parse_args(get_option('ekwa_bag_settings', array()), $defaults);
+
+        $vars = '';
+        foreach ($defaults as $key => $fallback) {
+            $color = sanitize_hex_color($settings[$key]);
+            $name  = '--ekwa-' . str_replace(array('color_', '_'), array('', '-'), $key);
+            $vars .= sprintf('%s: %s;', $name, esc_attr($color ? $color : $fallback));
+        }
+
+        return sprintf(
+            '<style id="ekwa-bag-dynamic-css">.ekwa-bag-wrapper,.ekwa-bag-carousel-wrapper{%s}</style>',
+            $vars
+        );
     }
     
     /**
@@ -1110,30 +1173,63 @@ class EKWA_Before_After_Gallery {
             wp_send_json_error(array('message' => __('Invalid import file.', 'ekwa-before-after-gallery')));
         }
         
-        // Sanitize imported settings
-        $settings = array();
-        $allowed_keys = array(
-            'color_bg', 'color_card_bg', 'color_text', 'color_text_soft',
-            'color_accent', 'color_accent_dark', 'color_border',
-            'gallery_title', 'gallery_subtitle', 'cards_per_page',
-            'enable_lightbox', 'enable_lazy_load', 'image_quality',
-            'watermark_enabled', 'watermark_type', 'watermark_text',
-            'watermark_image', 'watermark_position', 'watermark_opacity',
-            'watermark_size', 'watermark_color', 'watermark_padding',
+        $imported = $import_data['settings'];
+
+        // Colour keys are validated as hex, integer keys as absolute integers,
+        // "choice" keys against their own whitelist, everything else as text.
+        $integer_keys = array(
+            'cards_per_row', 'pair_as_one_image', 'show_before_after_labels', 'show_case_title',
+            'watermark_enabled', 'watermark_image', 'watermark_opacity', 'watermark_size', 'watermark_padding',
         );
-        
-        foreach ($allowed_keys as $key) {
-            if (isset($import_data['settings'][$key])) {
-                if (strpos($key, 'color') !== false) {
-                    $settings[$key] = sanitize_hex_color($import_data['settings'][$key]);
-                } elseif (in_array($key, array('watermark_enabled', 'enable_lightbox', 'enable_lazy_load', 'watermark_image', 'cards_per_page', 'image_quality', 'watermark_opacity', 'watermark_size', 'watermark_padding'))) {
-                    $settings[$key] = absint($import_data['settings'][$key]);
-                } else {
-                    $settings[$key] = sanitize_text_field($import_data['settings'][$key]);
+        $choice_keys = array(
+            'card_design'         => self::get_card_designs(),
+            'filter_style'        => self::get_filter_styles(),
+            'mobile_filter_style' => array('dropdown', 'scroll', 'compact', 'wrap'),
+            'label_position'      => array('top-left', 'top-right', 'bottom-left', 'bottom-right', 'above', 'below'),
+            'watermark_type'      => array('text', 'image'),
+            'watermark_position'  => array('top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'),
+        );
+
+        $settings = array();
+        foreach ($imported as $key => $value) {
+            if (!is_scalar($value)) {
+                continue; // Nested groups handled separately below.
+            }
+            if (strpos($key, 'color') !== false) {
+                $color = sanitize_hex_color($value);
+                if ($color) {
+                    $settings[$key] = $color;
                 }
+            } elseif (isset($choice_keys[$key])) {
+                $settings[$key] = self::sanitize_choice($value, $choice_keys[$key], $choice_keys[$key][0]);
+            } elseif (in_array($key, $integer_keys, true)) {
+                $settings[$key] = absint($value);
+            } else {
+                $settings[$key] = sanitize_text_field($value);
             }
         }
-        
+
+        // Carousel group
+        if (isset($imported['carousel']) && is_array($imported['carousel'])) {
+            $carousel = array();
+            foreach ($imported['carousel'] as $key => $value) {
+                if (!is_scalar($value)) {
+                    continue;
+                }
+                if ($key === 'custom_card_template') {
+                    $carousel[$key] = wp_kses_post($value);
+                } elseif ($key === 'title_text') {
+                    $carousel[$key] = sanitize_text_field($value);
+                } else {
+                    $carousel[$key] = absint($value);
+                }
+            }
+            $settings['carousel'] = $carousel;
+        }
+
+        // Merge onto the current settings so keys missing from the file survive.
+        $settings = array_merge(get_option('ekwa_bag_settings', array()), $settings);
+
         update_option('ekwa_bag_settings', $settings);
         
         wp_send_json_success(array('message' => __('Settings imported successfully.', 'ekwa-before-after-gallery')));

@@ -9,23 +9,70 @@
 }
 
 .ekwa-bag-dashboard-header {
-    background: linear-gradient(135deg, #c9a87c 0%, #b08d5b 100%);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    background: linear-gradient(120deg, #8a6b41 0%, #c9a87c 55%, #ddc4a1 100%);
     color: #fff;
-    padding: 40px;
-    border-radius: 12px;
-    margin-bottom: 30px;
+    padding: 34px 36px;
+    border-radius: 16px;
+    margin-bottom: 22px;
+    overflow: hidden;
+}
+
+/* Soft light spill in the top-right corner */
+.ekwa-bag-dashboard-header::after {
+    content: '';
+    position: absolute;
+    top: -120px;
+    right: -80px;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+}
+
+.ekwa-bag-dashboard-header-text {
+    position: relative;
+    z-index: 1;
 }
 
 .ekwa-bag-dashboard-header h1 {
-    font-size: 28px;
-    margin: 0 0 10px;
+    font-size: 27px;
+    margin: 0 0 8px;
     font-weight: 600;
+    line-height: 1.2;
+    color: #fff;
 }
 
 .ekwa-bag-dashboard-header p {
     margin: 0;
-    opacity: 0.9;
-    font-size: 15px;
+    opacity: 0.92;
+    font-size: 14px;
+    max-width: 52ch;
+}
+
+.ekwa-bag-version-pill {
+    display: inline-block;
+    margin-bottom: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+}
+
+.ekwa-bag-dashboard-header-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
 .ekwa-bag-dashboard-cards {
@@ -1260,4 +1307,797 @@
     padding: 1px 5px;
     border-radius: 3px;
     font-size: 12px;
+}
+
+/* =============================================
+   DESIGN PICKERS (card design + filter style)
+   ============================================= */
+.ekwa-bag-settings-row-stack {
+    display: block;
+}
+
+.ekwa-bag-settings-row-stack > label {
+    display: block;
+    flex: none;
+    margin-bottom: 6px;
+    padding-top: 0;
+}
+
+.ekwa-bag-design-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.ekwa-bag-design-grid-filters {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+.ekwa-bag-design-option {
+    position: relative;
+    display: block;
+    padding: 12px 12px 14px;
+    background: #fff;
+    border: 2px solid #e6e6e6;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.ekwa-bag-design-option:hover {
+    border-color: #d5c3a6;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
+    transform: translateY(-2px);
+}
+
+.ekwa-bag-design-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    pointer-events: none;
+}
+
+.ekwa-bag-design-option:focus-within {
+    border-color: #c9a87c;
+    box-shadow: 0 0 0 3px rgba(201, 168, 124, 0.28);
+}
+
+.ekwa-bag-design-option:has(input:checked) {
+    border-color: #c9a87c;
+    box-shadow: 0 8px 22px rgba(201, 168, 124, 0.25);
+}
+
+/* Fallback for browsers without :has() - toggled by the settings script */
+.ekwa-bag-design-option.is-checked {
+    border-color: #c9a87c;
+    box-shadow: 0 8px 22px rgba(201, 168, 124, 0.25);
+}
+
+.ekwa-bag-design-option.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+    filter: grayscale(1);
+}
+
+.ekwa-bag-design-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d2327;
+    margin-bottom: 3px;
+}
+
+.ekwa-bag-design-badge {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 6px;
+    border-radius: 9px;
+    background: #c9a87c;
+    color: #fff;
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    vertical-align: 1px;
+}
+
+.ekwa-bag-design-desc {
+    display: block;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #7a7a7a;
+}
+
+.ekwa-bag-design-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #c9a87c;
+    color: #fff;
+    font-size: 15px;
+    line-height: 20px;
+    text-align: center;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ekwa-bag-design-option:has(input:checked) .ekwa-bag-design-check,
+.ekwa-bag-design-option.is-checked .ekwa-bag-design-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* --- mini mockups --------------------------------------------------- */
+.ekwa-bag-design-preview {
+    position: relative;
+    display: block;
+    height: 84px;
+    margin-bottom: 11px;
+    border-radius: 8px;
+    background: #efece7;
+    overflow: hidden;
+}
+
+.ekwa-bag-design-preview i {
+    position: absolute;
+    display: block;
+    background: #c8c2b8;
+    border-radius: 2px;
+}
+
+/* Stacked */
+.ekwa-bag-dp-stacked i:nth-child(1) { left: 10px; right: 10px; top: 10px; height: 29px; }
+.ekwa-bag-dp-stacked i:nth-child(2) { left: 10px; right: 10px; top: 45px; height: 29px; background: #c9a87c; }
+.ekwa-bag-dp-stacked i:nth-child(3) { display: none; }
+
+/* Side by side */
+.ekwa-bag-dp-side-by-side i:nth-child(1) { left: 10px; width: calc(50% - 12px); top: 10px; bottom: 10px; }
+.ekwa-bag-dp-side-by-side i:nth-child(2) { right: 10px; width: calc(50% - 12px); top: 10px; bottom: 10px; background: #c9a87c; }
+.ekwa-bag-dp-side-by-side i:nth-child(3) { display: none; }
+
+/* Comparison slider */
+.ekwa-bag-dp-slider i:nth-child(1) { inset: 10px; }
+.ekwa-bag-dp-slider i:nth-child(2) { top: 10px; bottom: 10px; right: 10px; width: calc(50% - 10px); background: #c9a87c; }
+.ekwa-bag-dp-slider i:nth-child(3) {
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    z-index: 2;
+}
+.ekwa-bag-dp-slider::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    background: #fff;
+}
+
+/* Diagonal split */
+.ekwa-bag-dp-diagonal i:nth-child(1) { inset: 10px; }
+.ekwa-bag-dp-diagonal i:nth-child(2) {
+    inset: 10px;
+    background: #c9a87c;
+    clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
+    filter: drop-shadow(-2px 0 0 #fff);
+}
+.ekwa-bag-dp-diagonal i:nth-child(3) { display: none; }
+
+/* Spotlight */
+.ekwa-bag-dp-spotlight i:nth-child(1) { inset: 10px; background: #b9ab94; }
+.ekwa-bag-dp-spotlight i:nth-child(2) {
+    top: 16px;
+    left: 16px;
+    width: 26px;
+    height: 20px;
+    background: #efece7;
+    border: 2px solid #fff;
+    border-radius: 3px;
+}
+.ekwa-bag-dp-spotlight i:nth-child(3) {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    height: 22px;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 0 0 2px 2px;
+}
+
+/* Polaroid */
+.ekwa-bag-dp-polaroid { background: #e4e0d9; }
+.ekwa-bag-dp-polaroid::before {
+    content: '';
+    position: absolute;
+    inset: 6px 14px;
+    background: #fff;
+    border-radius: 2px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    rotate: -2deg;
+}
+.ekwa-bag-dp-polaroid i:nth-child(1) { left: 20px; top: 12px; width: 24px; height: 34px; rotate: -2deg; }
+.ekwa-bag-dp-polaroid i:nth-child(2) { right: 20px; top: 11px; width: 24px; height: 34px; background: #c9a87c; rotate: -2deg; }
+.ekwa-bag-dp-polaroid i:nth-child(3) { left: 24px; right: 24px; bottom: 16px; height: 5px; background: #ddd7cd; rotate: -2deg; }
+
+/* Overlay */
+.ekwa-bag-dp-overlay i:nth-child(1) { inset: 10px; }
+.ekwa-bag-dp-overlay i:nth-child(2) { inset: 10px 10px 10px 40%; background: #c9a87c; opacity: 0.85; }
+.ekwa-bag-dp-overlay i:nth-child(3) { top: 16px; left: 16px; width: 22px; height: 7px; background: #fff; }
+
+/* Minimal */
+.ekwa-bag-dp-minimal { background: #f6f4f1; }
+.ekwa-bag-dp-minimal i:nth-child(1) { inset: 12px; border: 1px solid #ddd7cd; background: #ebe7e1; }
+.ekwa-bag-dp-minimal i:nth-child(2) { top: 18px; left: 18px; width: 20px; height: 7px; background: #c9a87c; border-radius: 4px; }
+.ekwa-bag-dp-minimal i:nth-child(3) { right: 18px; bottom: 18px; width: 16px; height: 7px; background: #fff; }
+
+/* Masonry */
+.ekwa-bag-dp-masonry i:nth-child(1) { left: 9px; top: 9px; width: calc(33% - 8px); height: 44px; }
+.ekwa-bag-dp-masonry i:nth-child(2) { left: 50%; top: 9px; width: calc(33% - 8px); height: 66px; margin-left: calc(-16.5% + 4px); background: #c9a87c; }
+.ekwa-bag-dp-masonry i:nth-child(3) { right: 9px; top: 9px; width: calc(33% - 8px); height: 30px; }
+.ekwa-bag-dp-masonry::after {
+    content: '';
+    position: absolute;
+    left: 9px;
+    top: 58px;
+    width: calc(33% - 8px);
+    height: 17px;
+    background: #c8c2b8;
+    border-radius: 2px;
+}
+
+/* --- filter style mockups ------------------------------------------- */
+.ekwa-bag-fp-tags i { border-radius: 10px; height: 14px; top: 24px; }
+.ekwa-bag-fp-tags i:nth-child(1) { left: 14px; width: 42px; background: #c9a87c; }
+.ekwa-bag-fp-tags i:nth-child(2) { left: 62px; width: 34px; }
+.ekwa-bag-fp-tags i:nth-child(3) { left: 102px; width: 44px; }
+.ekwa-bag-fp-tags::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 50px;
+    height: 20px;
+    border-radius: 4px;
+    background: #e2ded7;
+}
+
+.ekwa-bag-fp-dropdown i:nth-child(1) {
+    left: 14px;
+    right: 14px;
+    top: 22px;
+    height: 24px;
+    border-radius: 5px;
+    background: #fff;
+    border: 1px solid #cfc8bd;
+}
+.ekwa-bag-fp-dropdown i:nth-child(2) {
+    right: 22px;
+    top: 31px;
+    width: 0;
+    height: 0;
+    background: none;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #c9a87c;
+    border-radius: 0;
+}
+.ekwa-bag-fp-dropdown i:nth-child(3) { left: 22px; top: 30px; width: 46px; height: 8px; background: #c8c2b8; border-radius: 3px; }
+.ekwa-bag-fp-dropdown::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 54px;
+    height: 16px;
+    border-radius: 4px;
+    background: #e2ded7;
+}
+
+.ekwa-bag-fp-tabs i { height: 8px; top: 26px; border-radius: 3px; }
+.ekwa-bag-fp-tabs i:nth-child(1) { left: 14px; width: 34px; background: #8c7a5f; }
+.ekwa-bag-fp-tabs i:nth-child(2) { left: 58px; width: 30px; }
+.ekwa-bag-fp-tabs i:nth-child(3) { left: 96px; width: 38px; }
+.ekwa-bag-fp-tabs::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 42px;
+    height: 1px;
+    background: #d5cec3;
+}
+.ekwa-bag-fp-tabs::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 41px;
+    width: 34px;
+    height: 3px;
+    background: #c9a87c;
+    border-radius: 2px;
+}
+
+.ekwa-bag-fp-sidebar i:nth-child(1) { left: 10px; top: 10px; width: 34px; bottom: 10px; background: #fff; border: 1px solid #ddd7cd; }
+.ekwa-bag-fp-sidebar i:nth-child(2) { left: 15px; top: 18px; width: 24px; height: 7px; background: #c9a87c; border-radius: 3px; }
+.ekwa-bag-fp-sidebar i:nth-child(3) { left: 15px; top: 31px; width: 24px; height: 7px; background: #d5cec3; border-radius: 3px; }
+.ekwa-bag-fp-sidebar::after {
+    content: '';
+    position: absolute;
+    left: 52px;
+    right: 10px;
+    top: 10px;
+    bottom: 10px;
+    background:
+        linear-gradient(#c8c2b8, #c8c2b8) 0 0 / calc(50% - 3px) calc(50% - 3px) no-repeat,
+        linear-gradient(#c8c2b8, #c8c2b8) 100% 0 / calc(50% - 3px) calc(50% - 3px) no-repeat,
+        linear-gradient(#c8c2b8, #c8c2b8) 0 100% / calc(50% - 3px) calc(50% - 3px) no-repeat,
+        linear-gradient(#c8c2b8, #c8c2b8) 100% 100% / calc(50% - 3px) calc(50% - 3px) no-repeat;
+}
+
+@media (max-width: 782px) {
+    .ekwa-bag-design-grid,
+    .ekwa-bag-design-grid-filters {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+}
+
+/* =============================================
+   DASHBOARD (v1.5)
+   ============================================= */
+.ekwa-bag-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.2;
+    border: 1px solid transparent;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.ekwa-bag-btn .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.ekwa-bag-btn-light {
+    background: #fff;
+    color: #7a5c33;
+}
+
+.ekwa-bag-btn-light:hover {
+    background: #fff;
+    color: #5d4525;
+    transform: translateY(-1px);
+}
+
+.ekwa-bag-btn-ghost {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #fff;
+}
+
+.ekwa-bag-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.28);
+    color: #fff;
+}
+
+.ekwa-bag-btn-small {
+    padding: 6px 12px;
+    font-size: 12px;
+    background: #c9a87c;
+    color: #fff;
+}
+
+.ekwa-bag-btn-small:hover {
+    background: #b08d5b;
+    color: #fff;
+}
+
+/* Alert strip */
+.ekwa-bag-dashboard-alert {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    margin-bottom: 22px;
+    background: #fff8e8;
+    border: 1px solid #f0dcb4;
+    border-left: 4px solid #dba43c;
+    border-radius: 10px;
+}
+
+.ekwa-bag-dashboard-alert .dashicons-warning {
+    color: #dba43c;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.ekwa-bag-dashboard-alert div {
+    flex: 1;
+    line-height: 1.5;
+}
+
+.ekwa-bag-dashboard-alert strong {
+    display: block;
+    font-size: 13px;
+    color: #6b4d16;
+}
+
+.ekwa-bag-dashboard-alert span {
+    font-size: 12.5px;
+    color: #8a7550;
+}
+
+/* Stat cards */
+.ekwa-bag-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.ekwa-bag-stat-card {
+    position: relative;
+    background: #fff;
+    border: 1px solid #e8e4df;
+    border-radius: 14px;
+    padding: 20px 20px 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.ekwa-bag-stat-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+    transform: translateY(-2px);
+}
+
+.ekwa-bag-stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f6ede0, #ecdcc4);
+    color: #a9834d;
+}
+
+.ekwa-bag-stat-icon .dashicons {
+    font-size: 19px;
+    width: 19px;
+    height: 19px;
+}
+
+.ekwa-bag-stat-value {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+    color: #1d2327;
+    margin-bottom: 6px;
+}
+
+.ekwa-bag-stat-value-text {
+    font-size: 20px;
+    line-height: 1.25;
+}
+
+.ekwa-bag-stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #7c7c7c;
+}
+
+.ekwa-bag-stat-meta {
+    margin-top: 7px;
+    font-size: 12px;
+    color: #a3a3a3;
+}
+
+/* Two column area */
+.ekwa-bag-dashboard-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.ekwa-bag-panel {
+    background: #fff;
+    border: 1px solid #e8e4df;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ekwa-bag-panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-bottom: 16px;
+}
+
+.ekwa-bag-panel-head h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+    color: #1d2327;
+}
+
+.ekwa-bag-panel-head p {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #8a8a8a;
+    flex: 1 1 100%;
+    order: 2;
+}
+
+.ekwa-bag-panel-head a {
+    font-size: 12.5px;
+    text-decoration: none;
+    color: #a9834d;
+    white-space: nowrap;
+}
+
+.ekwa-bag-panel-head a:hover {
+    color: #8a6b41;
+    text-decoration: underline;
+}
+
+/* Shortcodes */
+.ekwa-bag-shortcode-item + .ekwa-bag-shortcode-item {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid #f1eeea;
+}
+
+.ekwa-bag-shortcode-meta {
+    margin-bottom: 8px;
+}
+
+.ekwa-bag-shortcode-meta strong {
+    display: block;
+    font-size: 13px;
+    color: #1d2327;
+}
+
+.ekwa-bag-shortcode-meta span {
+    font-size: 12px;
+    color: #949494;
+}
+
+.ekwa-bag-shortcode-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #949494;
+}
+
+.ekwa-bag-shortcode-hint code {
+    background: #f6f3ef;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    color: #8a6b41;
+}
+
+.ekwa-bag-shortcode-hint a {
+    color: #a9834d;
+}
+
+/* Recent cases */
+.ekwa-bag-recent-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ekwa-bag-recent-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f4f1ed;
+}
+
+.ekwa-bag-recent-list li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.ekwa-bag-recent-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #f4f1ed;
+    color: #c3bcb2;
+}
+
+.ekwa-bag-recent-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ekwa-bag-recent-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.ekwa-bag-recent-info a {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    color: #1d2327;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ekwa-bag-recent-info a:hover {
+    color: #a9834d;
+}
+
+.ekwa-bag-recent-meta {
+    display: block;
+    font-size: 12px;
+    color: #9a9a9a;
+    margin-top: 2px;
+}
+
+.ekwa-bag-recent-flag {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: #fdeceb;
+    color: #b3352c;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.ekwa-bag-empty-panel {
+    text-align: center;
+    padding: 26px 10px;
+    color: #9a9a9a;
+}
+
+.ekwa-bag-empty-panel .dashicons {
+    font-size: 30px;
+    width: 30px;
+    height: 30px;
+    color: #ddd6cc;
+    margin-bottom: 8px;
+}
+
+.ekwa-bag-empty-panel p {
+    margin: 0 0 14px;
+    font-size: 13px;
+}
+
+/* Status flags */
+.ekwa-bag-status-panel {
+    margin-bottom: 22px;
+}
+
+.ekwa-bag-status-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ekwa-bag-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #f5f5f5;
+    border: 1px solid #ececec;
+    font-size: 12px;
+    color: #8f8f8f;
+}
+
+.ekwa-bag-flag .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.ekwa-bag-flag.is-on {
+    background: #eef7ee;
+    border-color: #d3e9d4;
+    color: #40763f;
+}
+
+/* Quick links refresh */
+.ekwa-bag-quick-links {
+    gap: 10px;
+}
+
+/* Settings: performance callout */
+.ekwa-bag-perf-note {
+    display: flex;
+    gap: 12px;
+    padding: 16px 18px;
+    margin: 4px 0 18px;
+    background: #eef7ee;
+    border: 1px solid #d3e9d4;
+    border-radius: 10px;
+}
+
+.ekwa-bag-perf-note .dashicons {
+    color: #4a8a49;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+}
+
+.ekwa-bag-perf-note strong {
+    display: block;
+    font-size: 13px;
+    color: #2f5c2e;
+    margin-bottom: 4px;
+}
+
+.ekwa-bag-perf-note p {
+    margin: 0 0 4px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #4b6b4a;
+}
+
+.ekwa-bag-perf-note p:last-child {
+    margin-bottom: 0;
+}
+
+.ekwa-bag-perf-note code {
+    background: rgba(255, 255, 255, 0.75);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    color: #2f5c2e;
+}
+
+@media (max-width: 782px) {
+    .ekwa-bag-dashboard-header {
+        padding: 26px 22px;
+    }
+
+    .ekwa-bag-dashboard-header h1 {
+        font-size: 22px;
+    }
+
+    .ekwa-bag-stat-value {
+        font-size: 28px;
+    }
 }
