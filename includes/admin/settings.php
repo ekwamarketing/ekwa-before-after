@@ -29,6 +29,7 @@ if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_set
         'filter_style'        => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_filter_style'] ?? '', EKWA_Before_After_Gallery::get_filter_styles(), 'tags'),
         'cards_per_row'       => min(6, max(1, absint($_POST['ekwa_bag_cards_per_row'] ?? 3))),
         'pair_as_one_image'   => isset($_POST['ekwa_bag_pair_as_one_image']) ? 1 : 0,
+        'combined_layout'     => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_combined_layout'] ?? '', EKWA_Before_After_Gallery::get_combined_layouts(), 'auto'),
         'show_before_after_labels' => isset($_POST['ekwa_bag_show_before_after_labels']) ? 1 : 0,
         'show_case_title'     => isset($_POST['ekwa_bag_show_case_title']) ? 1 : 0,
         'show_card_description' => isset($_POST['ekwa_bag_show_card_description']) ? 1 : 0,
@@ -90,6 +91,7 @@ $defaults = array(
     'filter_style'        => 'tags',
     'cards_per_row'       => 3,
     'pair_as_one_image'   => 0,
+    'combined_layout'     => 'auto',
     'show_before_after_labels' => 1,
     'show_case_title'     => 1,
     'show_card_description' => 1,
@@ -393,6 +395,18 @@ if ($settings['watermark_enabled']) {
                             <?php esc_html_e('Upload Before/After as Single Combined Image', 'ekwa-before-after-gallery'); ?>
                         </label>
                         <span class="description"><?php esc_html_e('When enabled, you can upload one image containing both before and after photos side-by-side, instead of uploading them separately.', 'ekwa-before-after-gallery'); ?></span>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-settings-row ekwa-bag-combined-layout-row">
+                    <label for="ekwa_bag_combined_layout"><?php esc_html_e('Combined Image Layout', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <select name="ekwa_bag_combined_layout" id="ekwa_bag_combined_layout" class="ekwa-bag-select">
+                            <option value="auto" <?php selected($settings['combined_layout'], 'auto'); ?>><?php esc_html_e('Detect automatically from the image shape (default)', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="horizontal" <?php selected($settings['combined_layout'], 'horizontal'); ?>><?php esc_html_e('Side by side — Before left, After right', 'ekwa-before-after-gallery'); ?></option>
+                            <option value="vertical" <?php selected($settings['combined_layout'], 'vertical'); ?>><?php esc_html_e('Stacked — Before top, After bottom', 'ekwa-before-after-gallery'); ?></option>
+                        </select>
+                        <span class="description"><?php esc_html_e('Where the Before/After labels sit on a combined image. "Automatically" reads each image: a wide image is treated as side by side, a tall one as stacked. Any case can override this on its own edit screen.', 'ekwa-before-after-gallery'); ?></span>
                     </div>
                 </div>
 
@@ -1213,6 +1227,20 @@ if ($settings['watermark_enabled']) {
     }
 
     mode.addEventListener('change', sync);
+    sync();
+})();
+
+// The combined-image layout only applies while combined uploads are on.
+(function() {
+    var combinedCb = document.getElementById('ekwa_bag_pair_as_one_image');
+    var row = document.querySelector('.ekwa-bag-combined-layout-row');
+    if (!combinedCb || !row) return;
+
+    function sync() {
+        row.style.display = combinedCb.checked ? '' : 'none';
+    }
+
+    combinedCb.addEventListener('change', sync);
     sync();
 })();
 

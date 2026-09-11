@@ -184,6 +184,28 @@
 }
 
 /* Meta Box Styles */
+.ekwa-bag-case-option {
+    background: #fbfaf8;
+    border: 1px solid #e8e4df;
+    border-left: 4px solid #c9a87c;
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-top: 10px;
+}
+
+.ekwa-bag-case-option label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.ekwa-bag-case-option select {
+    max-width: 100%;
+}
+
+.ekwa-bag-case-option .description {
+    margin: 8px 0 0;
+}
+
 .ekwa-bag-image-sets {
     padding: 10px 0;
 }

@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.3.0
+ * Version: 1.3.2
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -31,7 +31,7 @@ $myUpdateChecker->setBranch('main');
 
 
 //  plugin constants
-define('EKWA_BAG_VERSION', '1.3.0');
+define('EKWA_BAG_VERSION', '1.3.1');
 define('EKWA_BAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('EKWA_BAG_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -569,6 +569,44 @@ class EKWA_Before_After_Gallery {
     }
 
     /**
+     * How the two photos sit inside a single combined image
+     */
+    public static function get_combined_layouts() {
+        return array('auto', 'horizontal', 'vertical');
+    }
+
+    /**
+     * Resolve a combined image to 'horizontal' or 'vertical'.
+     *
+     * On 'auto' the aspect ratio decides: two photos placed side by side
+     * always make a wide image, two stacked always make a tall one.
+     */
+    public static function resolve_combined_layout($preference, $width, $height) {
+        if ($preference === 'horizontal' || $preference === 'vertical') {
+            return $preference;
+        }
+
+        $width  = (int) $width;
+        $height = (int) $height;
+
+        return ($width && $height && $height > $width) ? 'vertical' : 'horizontal';
+    }
+
+    /**
+     * The combined-image layout chosen for one case, falling back to the
+     * site-wide default when the case is left on "inherit".
+     */
+    private function get_case_combined_layout($post_id, $settings) {
+        $layout = get_post_meta($post_id, '_ekwa_bag_combined_layout', true);
+
+        if (in_array($layout, self::get_combined_layouts(), true)) {
+            return $layout;
+        }
+
+        return self::sanitize_choice($settings['combined_layout'] ?? '', self::get_combined_layouts(), 'auto');
+    }
+
+    /**
      * Return $value when it is one of $allowed, otherwise $default
      */
     public static function sanitize_choice($value, $allowed, $default) {
@@ -709,6 +747,7 @@ class EKWA_Before_After_Gallery {
      * Get cases data for frontend
      */
     private function get_cases_data($atts = array()) {
+        $settings = get_option('ekwa_bag_settings', array());
         $args = array(
             'post_type'      => 'ekwa_bag_case',
             'post_status'    => 'publish',
@@ -760,6 +799,7 @@ class EKWA_Before_After_Gallery {
                 // Get image sets
                 $image_sets = get_post_meta($post_id, '_ekwa_bag_image_sets', true);
                 $sets = array();
+                $combined_layout_pref = $this->get_case_combined_layout($post_id, $settings);
                 
                 if (!empty($image_sets) && is_array($image_sets)) {
                     foreach ($image_sets as $set) {
@@ -800,6 +840,7 @@ class EKWA_Before_After_Gallery {
                                         'afterWidth' => $image_width,
                                         'afterHeight' => $image_height,
                                         'isCombined' => true,
+                                        'combinedLayout' => self::resolve_combined_layout($combined_layout_pref, $image_width, $image_height),
                                     );
                                 }
                             }
@@ -951,7 +992,18 @@ class EKWA_Before_After_Gallery {
         // Get the pair_as_one_image setting
         $settings = get_option('ekwa_bag_settings', array());
         $pair_as_one_image = isset($settings['pair_as_one_image']) ? $settings['pair_as_one_image'] : 0;
-        
+
+        // Per-case combined layout ('' = follow the site-wide default)
+        $combined_layout = get_post_meta($post->ID, '_ekwa_bag_combined_layout', true);
+        if (!in_array($combined_layout, self::get_combined_layouts(), true)) {
+            $combined_layout = '';
+        }
+        $combined_layout_default = self::sanitize_choice(
+            $settings['combined_layout'] ?? '',
+            self::get_combined_layouts(),
+            'auto'
+        );
+
         if (empty($image_sets)) {
             if ($pair_as_one_image) {
                 $image_sets = array(array('single_image' => ''));
@@ -980,7 +1032,18 @@ class EKWA_Before_After_Gallery {
         if (!current_user_can('edit_post', $post_id)) {
             return;
         }
-        
+
+        // Save the per-case combined image layout ('' = site-wide default)
+        if (isset($_POST['ekwa_bag_combined_layout'])) {
+            $layout = sanitize_text_field(wp_unslash($_POST['ekwa_bag_combined_layout']));
+
+            if (in_array($layout, self::get_combined_layouts(), true)) {
+                update_post_meta($post_id, '_ekwa_bag_combined_layout', $layout);
+            } else {
+                delete_post_meta($post_id, '_ekwa_bag_combined_layout');
+            }
+        }
+
         // Save image sets
         if (isset($_POST['ekwa_bag_image_sets']) && is_array($_POST['ekwa_bag_image_sets'])) {
             $settings = get_option('ekwa_bag_settings', array());
@@ -1089,8 +1152,10 @@ class EKWA_Before_After_Gallery {
             $vars .= sprintf('%s: %s;', $name, esc_attr($color ? $color : $fallback));
         }
 
+        // .ekwa-bag-modal-portal is listed too: the gallery script moves the
+        // dialog out to <body>, where it no longer inherits the wrapper's vars.
         return sprintf(
-            '<style id="ekwa-bag-dynamic-css">.ekwa-bag-wrapper,.ekwa-bag-carousel-wrapper{%s}</style>',
+            '<style id="ekwa-bag-dynamic-css">.ekwa-bag-wrapper,.ekwa-bag-carousel-wrapper,.ekwa-bag-modal-portal{%s}</style>',
             $vars
         );
     }
@@ -1186,6 +1251,7 @@ class EKWA_Before_After_Gallery {
             'filter_style'        => self::get_filter_styles(),
             'mobile_filter_style' => array('dropdown', 'scroll', 'compact', 'wrap'),
             'label_position'      => array('top-left', 'top-right', 'bottom-left', 'bottom-right', 'above', 'below'),
+            'combined_layout'     => self::get_combined_layouts(),
             'watermark_type'      => array('text', 'image'),
             'watermark_position'  => array('top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'),
         );

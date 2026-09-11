@@ -325,8 +325,12 @@
                 var beforeLabel = self.showLabels ? '<span class="ekwa-bag-carousel-slide-label left">Before</span>' : '';
                 var afterLabel = self.showLabels ? '<span class="ekwa-bag-carousel-slide-label right">After</span>' : '';
                 var bWH = (set.beforeWidth && set.beforeHeight) ? ' width="' + parseInt(set.beforeWidth) + '" height="' + parseInt(set.beforeHeight) + '"' : '';
-                slideImagesHtml = 
-                    '<div class="ekwa-bag-carousel-slide-images ekwa-bag-carousel-combined">' +
+                // Stacked pairs put Before on top and After underneath
+                var layoutClass = set.combinedLayout === 'vertical'
+                    ? ' ekwa-bag-carousel-combined-v'
+                    : ' ekwa-bag-carousel-combined-h';
+                slideImagesHtml =
+                    '<div class="ekwa-bag-carousel-slide-images ekwa-bag-carousel-combined' + layoutClass + '">' +
                         '<div class="ekwa-bag-carousel-slide-img combined">' +
                             '<img src="' + set.before + '" alt="' + (set.beforeAlt || 'Before & After') + '"' + bWH + '>' +
                             beforeLabel + afterLabel +

@@ -20,12 +20,41 @@
     box-sizing: border-box;
 }
 
+/* The dialog is re-parented to <body> on init so sticky headers and other
+   theme chrome cannot trap it inside a lower stacking context. Out there it
+   no longer inherits anything from .ekwa-bag-wrapper, so it carries its own
+   palette and reset. The dynamic <style> tag overrides the palette. */
+.ekwa-bag-modal-portal {
+    --ekwa-bg: #f5f3f0;
+    --ekwa-card-bg: #ffffff;
+    --ekwa-text: #1a1a1a;
+    --ekwa-text-soft: #777777;
+    --ekwa-accent: #c9a87c;
+    --ekwa-accent-dark: #b08d5b;
+    --ekwa-border: #e8e4df;
+    --ekwa-shadow: 0 8px 30px rgba(0,0,0,0.06);
+    --ekwa-shadow-hover: 0 20px 50px rgba(0,0,0,0.12);
+    font-family: inherit;
+    color: var(--ekwa-text);
+    line-height: 1.6;
+}
+
+.ekwa-bag-modal-portal * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
 /* The gallery uses the site's own typography - form controls do not inherit
    the font by default, so they are pulled in explicitly. */
 .ekwa-bag-wrapper button,
 .ekwa-bag-wrapper select,
 .ekwa-bag-wrapper input,
-.ekwa-bag-wrapper textarea {
+.ekwa-bag-wrapper textarea,
+.ekwa-bag-modal-portal button,
+.ekwa-bag-modal-portal select,
+.ekwa-bag-modal-portal input,
+.ekwa-bag-modal-portal textarea {
     font-family: inherit;
 }
 
@@ -329,11 +358,34 @@
     right: 12px;
 }
 
-/* Combined image: only vertical changes (left/right halves stay fixed) */
-.ekwa-bag-wrapper[data-label-position="bottom-left"] .ekwa-bag-combined-image .ekwa-bag-card-img-label,
-.ekwa-bag-wrapper[data-label-position="bottom-right"] .ekwa-bag-combined-image .ekwa-bag-card-img-label {
+/* Side-by-side combined image: only the vertical edge changes
+   (the left/right halves stay fixed) */
+.ekwa-bag-wrapper[data-label-position="bottom-left"] .ekwa-bag-combined-h .ekwa-bag-card-img-label,
+.ekwa-bag-wrapper[data-label-position="bottom-right"] .ekwa-bag-combined-h .ekwa-bag-card-img-label {
     top: auto;
     bottom: 12px;
+}
+
+/* Stacked combined image: Before sits on the top half, After on the bottom
+   half, and the label position setting only picks the horizontal edge. */
+.ekwa-bag-combined-v .ekwa-bag-card-img-label.left {
+    top: 12px;
+    bottom: auto;
+    left: 12px;
+    right: auto;
+}
+
+.ekwa-bag-combined-v .ekwa-bag-card-img-label.right {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    right: auto;
+}
+
+.ekwa-bag-wrapper[data-label-position="top-right"] .ekwa-bag-combined-v .ekwa-bag-card-img-label,
+.ekwa-bag-wrapper[data-label-position="bottom-right"] .ekwa-bag-combined-v .ekwa-bag-card-img-label {
+    left: auto;
+    right: 12px;
 }
 
 /* Outside positions: labels below or above the image */
@@ -414,6 +466,27 @@
     font-weight: 700;
 }
 
+/* Stacked combined image with outside labels: there is no room between the
+   two halves, so Before goes above the image and After below it. */
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-v .ekwa-bag-card-img-label.left,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-v .ekwa-bag-card-img-label.left,
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-v .ekwa-bag-card-img-label.right,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-v .ekwa-bag-card-img-label.right {
+    flex: 0 0 100%;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-v .ekwa-bag-card-img-label.left,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-v .ekwa-bag-card-img-label.left {
+    order: 0;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-v .ekwa-bag-card-img-wrapper.combined img,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-v .ekwa-bag-card-img-wrapper.combined img {
+    order: 1;
+}
+.ekwa-bag-wrapper[data-label-position="above"] .ekwa-bag-combined-v .ekwa-bag-card-img-label.right,
+.ekwa-bag-wrapper[data-label-position="below"] .ekwa-bag-combined-v .ekwa-bag-card-img-label.right {
+    order: 2;
+}
+
 /* Separator Line */
 .ekwa-bag-card-separator {
     height: 3px;
@@ -482,7 +555,10 @@
 .ekwa-bag-modal {
     position: fixed;
     inset: 0;
-    z-index: 999999;
+    /* Sits above sticky headers, cookie bars and other themed chrome. The
+       script also re-parents the dialog to <body> so this value is compared
+       against the root stacking context rather than the gallery's. */
+    z-index: 2147483000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -507,7 +583,11 @@
 .ekwa-bag-modal-content {
     position: relative;
     width: 100%;
-    max-width: 950px;
+    /* The script narrows this to hug a portrait image; 950px is the ceiling.
+       min-width/100% keep it inside the viewport on small screens, where the
+       measured width can be wider than the space actually available. */
+    max-width: min(var(--ekwa-bag-modal-max-w, 950px), 100%);
+    min-width: 0;
     max-height: 90vh;
     background: var(--ekwa-card-bg);
     border-radius: 20px;
@@ -586,16 +666,27 @@
     margin-bottom: 20px;
 }
 
+/* The box shrink-wraps its image so the Before/After tags hug the photo
+   instead of floating in empty grid space. */
 .ekwa-bag-modal-img-box {
     position: relative;
     border-radius: 12px;
     overflow: hidden;
+    justify-self: center;
+    align-self: start;
+    max-width: 100%;
+    min-width: 0;
 }
 
+/* --ekwa-bag-modal-img-max is measured by the script from the space left
+   over after the header, footer, description and thumbnail strip, so a whole
+   image is visible without scrolling the modal body. */
 .ekwa-bag-modal-img-box img {
-    width: 100%;
     display: block;
+    width: auto;
     height: auto;
+    max-width: 100%;
+    max-height: var(--ekwa-bag-modal-img-max, 58vh);
 }
 
 .ekwa-bag-modal-img-tag {
@@ -638,9 +729,7 @@
 /* Show Before/After labels for combined images when enabled */
 .ekwa-bag-modal-images.ekwa-bag-combined-modal:not(.ekwa-bag-no-labels) .ekwa-bag-modal-img-box::before,
 .ekwa-bag-modal-images.ekwa-bag-combined-modal:not(.ekwa-bag-no-labels) .ekwa-bag-modal-img-box::after {
-    content: attr(data-label);
     position: absolute;
-    bottom: 12px;
     padding: 6px 14px;
     background: rgba(255,255,255,0.95);
     border-radius: 6px;
@@ -648,19 +737,40 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 1px;
+    color: var(--ekwa-text);
     z-index: 2;
 }
 
 .ekwa-bag-modal-images.ekwa-bag-combined-modal:not(.ekwa-bag-no-labels) .ekwa-bag-modal-img-box::before {
     content: 'Before';
-    left: 12px;
 }
 
 .ekwa-bag-modal-images.ekwa-bag-combined-modal:not(.ekwa-bag-no-labels) .ekwa-bag-modal-img-box::after {
     content: 'After';
-    right: 12px;
     background: var(--ekwa-accent);
     color: #fff;
+}
+
+/* Side-by-side combined image: Before on the left half, After on the right */
+.ekwa-bag-combined-modal.ekwa-bag-combined-h:not(.ekwa-bag-no-labels) .ekwa-bag-modal-img-box::before {
+    bottom: 12px;
+    left: 12px;
+}
+
+.ekwa-bag-combined-modal.ekwa-bag-combined-h:not(.ekwa-bag-no-labels) .ekwa-bag-modal-img-box::after {
+    bottom: 12px;
+    right: 12px;
+}
+
+/* Stacked combined image: Before on the top half, After on the bottom */
+.ekwa-bag-combined-modal.ekwa-bag-combined-v:not(.ekwa-bag-no-labels) .ekwa-bag-modal-img-box::before {
+    top: 12px;
+    left: 12px;
+}
+
+.ekwa-bag-combined-modal.ekwa-bag-combined-v:not(.ekwa-bag-no-labels) .ekwa-bag-modal-img-box::after {
+    bottom: 12px;
+    left: 12px;
 }
 
 /* Hide labels when disabled in settings */
@@ -684,15 +794,19 @@
     display: block;
 }
 
-/* Combined image labels - positioned left and right */
-.ekwa-bag-combined-image .ekwa-bag-card-img-label.left {
+/* Combined image labels - left and right halves of a side-by-side image */
+.ekwa-bag-combined-h .ekwa-bag-card-img-label.left {
     left: 12px;
     right: auto;
 }
 
-.ekwa-bag-combined-image .ekwa-bag-card-img-label.right {
+.ekwa-bag-combined-h .ekwa-bag-card-img-label.right {
     right: 12px;
     left: auto;
+}
+
+/* "After" keeps the accent treatment in both layouts */
+.ekwa-bag-combined-image .ekwa-bag-card-img-label.right {
     background: var(--ekwa-accent);
     color: #fff;
 }

@@ -185,16 +185,36 @@
     height: 320px;
 }
 
-.ekwa-bag-carousel-slide-images.ekwa-bag-carousel-combined .ekwa-bag-carousel-slide-label.left {
+.ekwa-bag-carousel-slide-images.ekwa-bag-carousel-combined .ekwa-bag-carousel-slide-label.right {
+    background: var(--ekwa-accent);
+}
+
+/* Side by side: Before on the left half, After on the right */
+.ekwa-bag-carousel-combined-h .ekwa-bag-carousel-slide-label.left {
     bottom: 8px;
     left: 8px;
 }
 
-.ekwa-bag-carousel-slide-images.ekwa-bag-carousel-combined .ekwa-bag-carousel-slide-label.right {
+.ekwa-bag-carousel-combined-h .ekwa-bag-carousel-slide-label.right {
     bottom: 8px;
+    top: auto;
     left: auto;
     right: 8px;
-    background: var(--ekwa-accent);
+}
+
+/* Stacked: Before on the top half, After on the bottom */
+.ekwa-bag-carousel-combined-v .ekwa-bag-carousel-slide-label.left {
+    top: 8px;
+    bottom: auto;
+    left: 8px;
+    right: auto;
+}
+
+.ekwa-bag-carousel-combined-v .ekwa-bag-carousel-slide-label.right {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    right: auto;
 }
 
 /* Separator */

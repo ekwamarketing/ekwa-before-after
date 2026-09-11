@@ -8,6 +8,31 @@ if (!defined('ABSPATH')) {
 }
 ?>
 
+<?php if ($pair_as_one_image) : ?>
+<?php
+$layout_labels = array(
+    'auto'       => __('Detect automatically from the image shape', 'ekwa-before-after-gallery'),
+    'horizontal' => __('Side by side — Before left, After right', 'ekwa-before-after-gallery'),
+    'vertical'   => __('Stacked — Before top, After bottom', 'ekwa-before-after-gallery'),
+);
+?>
+<div class="ekwa-bag-case-option">
+    <label for="ekwa_bag_combined_layout"><strong><?php esc_html_e('Before/After Label Layout', 'ekwa-before-after-gallery'); ?></strong></label>
+    <select name="ekwa_bag_combined_layout" id="ekwa_bag_combined_layout">
+        <option value=""><?php
+            /* translators: %s: the layout chosen on the plugin settings screen */
+            printf(esc_html__('Use gallery default (%s)', 'ekwa-before-after-gallery'), esc_html($layout_labels[$combined_layout_default]));
+        ?></option>
+        <?php foreach ($layout_labels as $value => $label) : ?>
+            <option value="<?php echo esc_attr($value); ?>" <?php selected($combined_layout, $value); ?>><?php echo esc_html($label); ?></option>
+        <?php endforeach; ?>
+    </select>
+    <p class="description">
+        <?php esc_html_e('Where the "Before" and "After" labels sit on this case\'s combined images, in both the gallery card and the popup. Set this when a case does not match the rest of the gallery — for example a stacked pair among side-by-side ones.', 'ekwa-before-after-gallery'); ?>
+    </p>
+</div>
+<?php endif; ?>
+
 <div class="ekwa-bag-image-sets">
     <?php if (!empty($image_sets)) : ?>
         <?php foreach ($image_sets as $index => $set) : ?>
