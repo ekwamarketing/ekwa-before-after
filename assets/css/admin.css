@@ -2123,3 +2123,357 @@
         font-size: 28px;
     }
 }
+
+/* =========================================================================
+   Import Gallery screen
+   ========================================================================= */
+
+.ekwa-bag-import-lede {
+    max-width: 780px;
+    font-size: 14px;
+    color: #555;
+    margin: 6px 0 20px;
+}
+
+.ekwa-bag-import-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 20px;
+    align-items: start;
+}
+
+.ekwa-bag-import-card {
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    padding: 25px;
+    margin-bottom: 20px;
+}
+
+.ekwa-bag-import-card > h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    margin: 0 0 18px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #eee;
+}
+
+.ekwa-bag-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #c9a87c, #b08d5b);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Dropzone */
+.ekwa-bag-dropzone {
+    border: 2px dashed #d5cec4;
+    border-radius: 12px;
+    background: #fbf9f6;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.ekwa-bag-dropzone:hover,
+.ekwa-bag-dropzone:focus,
+.ekwa-bag-dropzone.is-dragging {
+    border-color: #b08d5b;
+    background: #f6efe4;
+    outline: none;
+}
+
+.ekwa-bag-dropzone .dashicons {
+    font-size: 34px;
+    width: 34px;
+    height: 34px;
+    color: #b08d5b;
+}
+
+.ekwa-bag-dropzone-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 10px 0 4px;
+}
+
+.ekwa-bag-dropzone-meta {
+    margin: 0;
+    font-size: 12px;
+    color: #888;
+}
+
+.ekwa-bag-chosen-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f1f7f1;
+    border: 1px solid #cfe4cf;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+}
+
+.ekwa-bag-chosen-file .dashicons {
+    color: #3c763d;
+}
+
+.ekwa-bag-chosen-name {
+    font-weight: 600;
+    word-break: break-all;
+}
+
+.ekwa-bag-chosen-size {
+    color: #777;
+}
+
+.ekwa-bag-chosen-file .ekwa-bag-clear-file {
+    margin-left: auto;
+}
+
+/* Builder callout */
+.ekwa-bag-builder-hint {
+    display: flex;
+    gap: 14px;
+    margin-top: 20px;
+    padding: 18px;
+    background: #f9f9f9;
+    border-radius: 10px;
+}
+
+.ekwa-bag-builder-hint > .dashicons {
+    color: #b08d5b;
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+}
+
+.ekwa-bag-builder-hint p {
+    margin: 4px 0 12px;
+    color: #666;
+    font-size: 13px;
+}
+
+.ekwa-bag-builder-hint .button .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    vertical-align: text-bottom;
+}
+
+/* Preview */
+.ekwa-bag-import-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.ekwa-bag-stat-tile {
+    background: #fbf9f6;
+    border: 1px solid #eee7dc;
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+}
+
+.ekwa-bag-stat-tile .ekwa-bag-stat-value {
+    display: block;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #1a1a1a;
+}
+
+.ekwa-bag-stat-tile .ekwa-bag-stat-value.is-text {
+    font-size: 16px;
+    padding: 7px 0;
+}
+
+.ekwa-bag-stat-tile .ekwa-bag-stat-label {
+    font-size: 12px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ekwa-bag-import-warnings ul {
+    margin: 0 0 6px 20px;
+    list-style: disc;
+}
+
+.ekwa-bag-preview-table td {
+    vertical-align: top;
+}
+
+.ekwa-bag-cat-cell code {
+    font-size: 11px;
+    color: #888;
+    background: none;
+    padding: 0;
+}
+
+.ekwa-bag-count-cell {
+    width: 70px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.ekwa-bag-case-list {
+    margin: 0;
+    font-size: 13px;
+    color: #555;
+}
+
+.ekwa-bag-case-list .ekwa-bag-more {
+    color: #999;
+    font-style: italic;
+}
+
+.ekwa-bag-badge {
+    display: inline-block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: #ececec;
+    color: #666;
+    vertical-align: middle;
+}
+
+.ekwa-bag-badge.is-new {
+    background: #e3f2e3;
+    color: #3c763d;
+}
+
+/* Run log */
+.ekwa-bag-import-log {
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 18px 0 0;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.ekwa-bag-import-log li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    border-bottom: 1px solid #f3f3f3;
+}
+
+.ekwa-bag-import-log li:last-child {
+    border-bottom: none;
+}
+
+.ekwa-bag-import-log .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+
+.ekwa-bag-import-log .is-created .dashicons,
+.ekwa-bag-import-log li.is-created .dashicons {
+    color: #3c763d;
+}
+
+.ekwa-bag-import-log li.is-skipped .dashicons {
+    color: #999;
+}
+
+.ekwa-bag-import-log li.is-error .dashicons {
+    color: #b32d2e;
+}
+
+.ekwa-bag-log-title {
+    font-weight: 600;
+}
+
+.ekwa-bag-log-note {
+    margin-left: auto;
+    color: #888;
+    font-size: 12px;
+    text-align: right;
+}
+
+.ekwa-bag-import-done {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #eee;
+}
+
+.ekwa-bag-import-done-summary {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 14px;
+}
+
+.ekwa-bag-import-done .button {
+    margin-right: 8px;
+}
+
+/* Guide */
+.ekwa-bag-import-guide h3 {
+    font-size: 14px;
+    margin: 24px 0 8px;
+}
+
+.ekwa-bag-import-guide p {
+    font-size: 13px;
+    color: #555;
+}
+
+.ekwa-bag-tree {
+    background: #2b2b2b;
+    color: #e8e0d4;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 12px 0;
+}
+
+.ekwa-bag-guide-list {
+    margin: 0 0 0 18px;
+    list-style: disc;
+    font-size: 13px;
+    color: #555;
+}
+
+.ekwa-bag-guide-list li {
+    margin-bottom: 8px;
+}
+
+.ekwa-bag-manifest-details {
+    margin-top: 14px;
+}
+
+.ekwa-bag-manifest-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 8px 0;
+}
+
+@media (max-width: 1200px) {
+    .ekwa-bag-import-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

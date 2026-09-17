@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Import Builder &middot; EKWA Before &amp; After Gallery</title>
+<style>
+  :root {
+    --bg: #f5f3f0;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --soft: #777777;
+    --accent: #c9a87c;
+    --accent-dark: #b08d5b;
+    --border: #e8e4df;
+    --ok: #3c763d;
+    --warn: #8a6d3b;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0 20px 80px;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  .wrap { max-width: 1040px; margin: 0 auto; }
+
+  header {
+    padding: 40px 0 26px;
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    letter-spacing: -0.02em;
+  }
+
+  .lede { margin: 0; color: var(--soft); max-width: 68ch; }
+
+  .privacy {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 14px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #eaf3ea;
+    color: var(--ok);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 26px;
+    margin-bottom: 20px;
+  }
+
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px; height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .card > p.hint { margin: 0 0 18px 36px; color: var(--soft); font-size: 14px; }
+
+  #drop {
+    border: 2px dashed #d5cec4;
+    border-radius: 12px;
+    background: #fbf9f6;
+    padding: 46px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+
+  #drop:hover, #drop.drag { border-color: var(--accent-dark); background: #f6efe4; }
+
+  #drop strong { display: block; font-size: 16px; margin-bottom: 6px; }
+  #drop span { color: var(--soft); font-size: 13px; }
+
+  .pickers { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  button, .btn {
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+
+  button:hover:not(:disabled) { border-color: var(--accent-dark); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border-color: var(--accent-dark);
+    color: #fff;
+    font-weight: 600;
+    padding: 12px 24px;
+  }
+
+  button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 0 0 20px; }
+
+  .tile {
+    background: #fbf9f6;
+    border: 1px solid #eee7dc;
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .tile b { display: block; font-size: 26px; line-height: 1.1; }
+  .tile span { font-size: 11px; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+
+  input[type="text"] {
+    font: inherit;
+    font-size: 14px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #fff;
+  }
+
+  input[type="text"]:focus { outline: 2px solid rgba(201,168,124,.4); outline-offset: 0; border-color: var(--accent); }
+
+  select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+
+  .cases { margin: 8px 0 0; padding-left: 0; list-style: none; font-size: 13px; color: var(--soft); }
+  .cases li { padding: 3px 0; }
+  .cases code { background: #f4f1ec; padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+
+  .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .row label { font-weight: 600; font-size: 14px; }
+
+  .msg { border-radius: 10px; padding: 12px 16px; font-size: 14px; margin-bottom: 14px; }
+  .msg.warn { background: #fcf8e3; color: var(--warn); border: 1px solid #f5e5b8; }
+  .msg.err  { background: #fdf0f0; color: #a94442; border: 1px solid #f2d5d5; }
+  .msg.ok   { background: #eaf3ea; color: var(--ok); border: 1px solid #cfe4cf; }
+  .msg ul { margin: 6px 0 0 18px; padding: 0; }
+
+  .guide { font-size: 14px; color: #555; }
+  .guide h3 { font-size: 14px; margin: 20px 0 6px; color: var(--text); }
+  pre.tree {
+    background: #2b2b2b; color: #e8e0d4; border-radius: 10px;
+    padding: 16px 18px; font-size: 12.5px; line-height: 1.6; overflow-x: auto; margin: 10px 0;
+  }
+
+  .hidden { display: none !important; }
+  .muted { color: var(--soft); font-size: 13px; }
+  footer { text-align: center; color: var(--soft); font-size: 13px; padding: 10px 0 0; }
+  progress { width: 100%; height: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Gallery Import Builder</h1>
+  <p class="lede">
+    Drop your before &amp; after photos in, check how they will be grouped, and download a ZIP
+    that the EKWA Before &amp; After Gallery plugin can import in one go &mdash; categories,
+    numbered cases and all.
+  </p>
+  <span class="privacy">&#128274; Everything runs in this browser tab. No photo is uploaded anywhere.</span>
+</header>
+
+<!-- ------------------------------------------------ Step 1 -->
+<div class="card">
+  <h2><span class="step">1</span> Add your photos</h2>
+  <p class="hint">Pick the folder that holds one subfolder per treatment. Or drag that folder straight onto the box below.</p>
+
+  <div id="drop">
+    <strong>Drop your gallery folder here</strong>
+    <span>one folder per category, photos inside</span>
+    <div class="pickers">
+      <button type="button" id="pick-folder">Choose folder&hellip;</button>
+      <button type="button" id="pick-files">Choose files&hellip;</button>
+    </div>
+  </div>
+
+  <input type="file" id="folder-input" webkitdirectory directory multiple hidden>
+  <input type="file" id="files-input" accept="image/*" multiple hidden>
+
+  <div id="load-status" class="muted hidden" style="margin-top:14px"></div>
+</div>
+
+<!-- ------------------------------------------------ Step 2 -->
+<div class="card hidden" id="step-review">
+  <h2><span class="step">2</span> Check the grouping</h2>
+  <p class="hint">Category names and case titles are editable &mdash; they go straight into WordPress.</p>
+
+  <div id="messages"></div>
+  <div class="stats" id="stats"></div>
+
+  <div class="row">
+    <label for="mode">Photo style</label>
+    <select id="mode">
+      <option value="combined">One combined image per result</option>
+      <option value="pair">Separate &ldquo;-before&rdquo; and &ldquo;-after&rdquo; files</option>
+    </select>
+    <span class="muted" id="mode-note"></span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:30%">Category name</th>
+        <th style="width:22%">Case title prefix</th>
+        <th>Cases</th>
+      </tr>
+    </thead>
+    <tbody id="cat-rows"></tbody>
+  </table>
+</div>
+
+<!-- ------------------------------------------------ Step 3 -->
+<div class="card hidden" id="step-build">
+  <h2><span class="step">3</span> Build the archive</h2>
+  <p class="hint">The ZIP contains your photos plus a <code>gallery.json</code> describing every case.</p>
+
+  <div class="row">
+    <button type="button" class="primary" id="build">Download import ZIP</button>
+    <span class="muted" id="build-note"></span>
+  </div>
+  <progress id="build-progress" class="hidden" max="100" value="0"></progress>
+  <div id="build-result"></div>
+</div>
+
+<!-- ------------------------------------------------ Guide -->
+<div class="card guide">
+  <h2><span class="step">?</span> How to organise the folder</h2>
+
+  <h3>One folder per treatment</h3>
+  <p>Each top-level folder becomes a gallery category. Its name is tidied up for display &mdash;
+    <code>lip-filler</code> becomes <em>Lip Filler</em>.</p>
+
+  <h3>One photo per result &mdash; or one folder per patient</h3>
+  <p>A loose photo inside a category becomes its own numbered case. A subfolder becomes a single case
+    holding every photo inside it, so the popup can scroll through several angles of the same patient.</p>
+
+<pre class="tree">gallery/
+├── lip-filler/
+│   ├── versa-05cc.jpg        → Lip Filler Case 01
+│   ├── restylane-2cc.jpg     → Lip Filler Case 02
+│   └── rha-filler.jpg        → Lip Filler Case 03
+├── liposuction/
+│   ├── case-01/              → Liposuction Case 01
+│   │   ├── front.jpg             (3 image sets)
+│   │   ├── oblique.jpg
+│   │   └── back.jpg
+│   └── case-02/              → Liposuction Case 02
+│       ├── front.jpg             (2 image sets)
+│       └── oblique.jpg
+└── neurotoxin/
+    └── daxxify-chin.jpg      → Neurotoxin Case 01</pre>
+
+  <h3>If your before and after photos are separate files</h3>
+  <p>End each filename with <code>-before</code> or <code>-after</code>. Files that share the rest of the
+    name are paired automatically.</p>
+
+<pre class="tree">veneers/
+├── smile-01-before.jpg  ┐
+├── smile-01-after.jpg   ┘ → Veneers Case 01
+├── smile-02-before.jpg  ┐
+└── smile-02-after.jpg   ┘ → Veneers Case 02</pre>
+
+  <h3>Good to know</h3>
+  <ul>
+    <li>JPG, PNG, WebP, GIF and AVIF are accepted. Anything else is left out of the ZIP.</li>
+    <li>Numbering follows folder order &mdash; prefix names with <code>01-</code>, <code>02-</code> to control it.</li>
+    <li>Keep the ZIP under your site's upload limit. If it is close, build one archive per category.</li>
+    <li>Re-importing the same archive is safe: the plugin skips case titles that already exist.</li>
+  </ul>
+</div>
+
+<footer>EKWA Before &amp; After Gallery &middot; Import Builder</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var IMAGE_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'];
+  var PAIR_RE = /^(.*?)[\s._-]*(before|after)$/i;
+
+  // files: [{ path: 'lip-filler/versa.jpg', file: File }]
+  var files = [];
+  var model = null;   // { mode, detectedMode, categories: [...] , warnings: [] }
+
+  /* ------------------------------------------------------------------ */
+  /* Input                                                               */
+  /* ------------------------------------------------------------------ */
+
+  var drop = document.getElementById('drop');
+  var folderInput = document.getElementById('folder-input');
+  var filesInput = document.getElementById('files-input');
+
+  document.getElementById('pick-folder').addEventListener('click', function (e) {
+    e.stopPropagation();
+    folderInput.click();
+  });
+
+  document.getElementById('pick-files').addEventListener('click', function (e) {
+    e.stopPropagation();
+    filesInput.click();
+  });
+
+  drop.addEventListener('click', function () { folderInput.click(); });
+
+  folderInput.addEventListener('change', function () {
+    ingest(Array.prototype.map.call(this.files, function (f) {
+      return { path: f.webkitRelativePath || f.name, file: f };
+    }));
+  });
+
+  filesInput.addEventListener('change', function () {
+    ingest(Array.prototype.map.call(this.files, function (f) {
+      return { path: f.name, file: f };
+    }));
+  });
+
+  ['dragenter', 'dragover'].forEach(function (name) {
+    drop.addEventListener(name, function (e) { e.preventDefault(); drop.classList.add('drag'); });
+  });
+
+  ['dragleave', 'dragend'].forEach(function (name) {
+    drop.addEventListener(name, function () { drop.classList.remove('drag'); });
+  });
+
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('drag');
+
+    var items = e.dataTransfer.items;
+
+    if (!items || !items.length || !items[0].webkitGetAsEntry) {
+      ingest(Array.prototype.map.call(e.dataTransfer.files, function (f) {
+        return { path: f.name, file: f };
+      }));
+      return;
+    }
+
+    var entries = [];
+
+    for (var i = 0; i < items.length; i++) {
+      var entry = items[i].webkitGetAsEntry();
+      if (entry) { entries.push(entry); }
+    }
+
+    status('Reading folder…');
+
+    Promise.all(entries.map(function (entry) { return walk(entry, ''); }))
+      .then(function (lists) {
+        ingest([].concat.apply([], lists));
+      });
+  });
+
+  /** Recursively read a dropped directory entry into {path, file} records. */
+  function walk(entry, prefix) {
+    if (entry.isFile) {
+      return new Promise(function (resolve) {
+        entry.file(function (file) {
+          resolve([{ path: prefix + entry.name, file: file }]);
+        }, function () { resolve([]); });
+      });
+    }
+
+    if (!entry.isDirectory) {
+      return Promise.resolve([]);
+    }
+
+    var reader = entry.createReader();
+    var collected = [];
+
+    // readEntries only returns a slice at a time; keep asking until empty.
+    function readBatch() {
+      return new Promise(function (resolve) {
+        reader.readEntries(function (batch) {
+          if (!batch.length) { return resolve(collected); }
+
+          Promise.all(batch.map(function (child) {
+            return walk(child, prefix + entry.name + '/');
+          })).then(function (lists) {
+            collected = collected.concat([].concat.apply([], lists));
+            resolve(readBatch());
+          });
+        }, function () { resolve(collected); });
+      });
+    }
+
+    return readBatch();
+  }
+
+  function status(text) {
+    var el = document.getElementById('load-status');
+    el.textContent = text;
+    el.classList.toggle('hidden', !text);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Model                                                               */
+  /* ------------------------------------------------------------------ */
+
+  function extOf(name) {
+    var i = name.lastIndexOf('.');
+    return i < 0 ? '' : name.slice(i + 1).toLowerCase();
+  }
+
+  function stemOf(name) {
+    var i = name.lastIndexOf('.');
+    return i < 0 ? name : name.slice(0, i);
+  }
+
+  function naturalSort(a, b) {
+    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  }
+
+  function prettify(slug) {
+    var text = String(slug).replace(/[-_]+/g, ' ').replace(/^\s*\d+[\s.)]+/, '').trim();
+
+    if (!text) { return String(slug); }
+
+    return text.split(/\s+/).map(function (word) {
+      return /[A-Z]/.test(word.slice(1)) ? word : word.charAt(0).toUpperCase() + word.slice(1);
+    }).join(' ');
+  }
+
+  function slugify(text) {
+    return String(text).toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'category';
+  }
+
+  function ingest(records) {
+    var skipped = 0;
+
+    files = records.filter(function (r) {
+      var name = r.path.split('/').pop();
+
+      if (name.charAt(0) === '.' || r.path.indexOf('__MACOSX') !== -1) { return false; }
+
+      if (IMAGE_EXT.indexOf(extOf(name)) === -1) { skipped++; return false; }
+
+      return true;
+    }).map(function (r) {
+      return { path: r.path.replace(/\\/g, '/').replace(/^\/+/, ''), file: r.file };
+    });
+
+    if (!files.length) {
+      status('');
+      render(null, ['No images found in what you dropped. Pick the folder that holds your category folders.']);
+      return;
+    }
+
+    stripWrapper();
+    build(skipped);
+  }
+
+  /** Zipping/dragging a folder nests everything one level down - drop it. */
+  function stripWrapper() {
+    for (var pass = 0; pass < 4; pass++) {
+      var firsts = {};
+
+      files.forEach(function (f) {
+        var parts = f.path.split('/');
+        firsts[parts.length > 1 ? parts[0] : ' root'] = true;
+      });
+
+      var keys = Object.keys(firsts);
+
+      if (keys.length !== 1 || keys[0] === ' root') { return; }
+
+      files.forEach(function (f) {
+        f.path = f.path.split('/').slice(1).join('/');
+      });
+    }
+  }
+
+  function build(skippedCount) {
+    status('');
+
+    var warnings = [];
+    var byCategory = {};
+    var rootLoose = 0;
+
+    files.forEach(function (f) {
+      var parts = f.path.split('/');
+
+      if (parts.length < 2) { rootLoose++; return; }
+
+      var cat = parts[0];
+
+      if (!byCategory[cat]) { byCategory[cat] = { loose: [], folders: {} }; }
+
+      if (parts.length === 2) {
+        byCategory[cat].loose.push(f);
+      } else {
+        // Everything below the first subfolder belongs to that one case.
+        var caseName = parts[1];
+        (byCategory[cat].folders[caseName] = byCategory[cat].folders[caseName] || []).push(f);
+      }
+    });
+
+    if (rootLoose) {
+      warnings.push(rootLoose + ' photo' + (rootLoose === 1 ? '' : 's') +
+        ' sat outside any category folder and will be left out. Move them into a treatment folder.');
+    }
+
+    if (skippedCount) {
+      warnings.push(skippedCount + ' file' + (skippedCount === 1 ? ' was' : 's were') + ' ignored - not an image.');
+    }
+
+    var pairHits = files.filter(function (f) {
+      return PAIR_RE.test(stemOf(f.path.split('/').pop()));
+    }).length;
+
+    var detectedMode = pairHits >= files.length / 2 && pairHits > 0 ? 'pair' : 'combined';
+
+    var categories = Object.keys(byCategory).sort(naturalSort).map(function (slug) {
+      return {
+        slug: slugify(slug),
+        folder: slug,
+        name: prettify(slug),
+        prefix: prettify(slug),
+        groups: buildGroups(byCategory[slug])
+      };
+    });
+
+    model = { mode: detectedMode, detectedMode: detectedMode, categories: categories, warnings: warnings };
+
+    render(model, []);
+  }
+
+  /**
+   * Split one category into case groups, preserving the folder-is-a-case rule.
+   * Each group is just an ordered list of files; pairing happens at render time
+   * so flipping the mode re-groups without re-reading anything.
+   */
+  function buildGroups(bucket) {
+    var groups = [];
+
+    Object.keys(bucket.folders).sort(naturalSort).forEach(function (name) {
+      var list = bucket.folders[name].slice().sort(function (a, b) {
+        return naturalSort(a.path, b.path);
+      });
+
+      groups.push({ label: name, files: list, fromFolder: true });
+    });
+
+    var loose = bucket.loose.slice().sort(function (a, b) { return naturalSort(a.path, b.path); });
+
+    if (loose.length) {
+      groups.push({ label: null, files: loose, fromFolder: false });
+    }
+
+    return groups;
+  }
+
+  /**
+   * Turn a category's groups into the cases the ZIP will describe, honouring
+   * the current combined/pair mode.
+   */
+  function casesFor(category, mode) {
+    var cases = [];
+    var number = 0;
+    var dropped = 0;
+
+    function push(sets) {
+      if (!sets.length) { return; }
+      number++;
+      cases.push({
+        title: category.prefix + ' Case ' + String(number).padStart(2, '0'),
+        sets: sets
+      });
+    }
+
+    category.groups.forEach(function (group) {
+      if (group.fromFolder) {
+        var result = setsFrom(group.files, mode);
+        dropped += result.dropped;
+        push(result.sets);
+        return;
+      }
+
+      // Loose files: in pair mode they pair up into one case each; in
+      // combined mode every photo is a case on its own.
+      if (mode === 'pair') {
+        var paired = setsFrom(group.files, mode);
+        dropped += paired.dropped;
+        paired.sets.forEach(function (set) { push([set]); });
+        return;
+      }
+
+      group.files.forEach(function (f) { push([{ image: f }]); });
+    });
+
+    return { cases: cases, dropped: dropped };
+  }
+
+  function setsFrom(list, mode) {
+    if (mode !== 'pair') {
+      return { sets: list.map(function (f) { return { image: f }; }), dropped: 0 };
+    }
+
+    var pairs = {};
+    var order = [];
+    var dropped = 0;
+
+    list.forEach(function (f) {
+      var stem = stemOf(f.path.split('/').pop());
+      var m = PAIR_RE.exec(stem);
+
+      if (!m) { dropped++; return; }
+
+      var key = (m[1] || '_').toLowerCase().trim();
+      var side = m[2].toLowerCase();
+
+      if (!pairs[key]) { pairs[key] = {}; order.push(key); }
+
+      if (pairs[key][side]) { dropped++; return; }
+
+      pairs[key][side] = f;
+    });
+
+    order.sort(naturalSort);
+
+    var sets = [];
+
+    order.forEach(function (key) {
+      if (pairs[key].before && pairs[key].after) {
+        sets.push({ before: pairs[key].before, after: pairs[key].after });
+      } else {
+        dropped += Object.keys(pairs[key]).length;
+      }
+    });
+
+    return { sets: sets, dropped: dropped };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Render                                                              */
+  /* ------------------------------------------------------------------ */
+
+  var modeSelect = document.getElementById('mode');
+
+  modeSelect.addEventListener('change', function () {
+    if (!model) { return; }
+    model.mode = this.value;
+    render(model, []);
+  });
+
+  function render(m, errors) {
+    var messages = document.getElementById('messages');
+    var review = document.getElementById('step-review');
+    var buildStep = document.getElementById('step-build');
+
+    if (!m) {
+      review.classList.add('hidden');
+      buildStep.classList.add('hidden');
+
+      if (errors && errors.length) {
+        document.getElementById('load-status').classList.remove('hidden');
+        document.getElementById('load-status').innerHTML =
+          '<div class="msg err">' + errors.map(esc).join('<br>') + '</div>';
+      }
+      return;
+    }
+
+    review.classList.remove('hidden');
+    buildStep.classList.remove('hidden');
+    modeSelect.value = m.mode;
+
+    document.getElementById('mode-note').textContent =
+      m.detectedMode === 'pair'
+        ? 'Detected: filenames use -before / -after.'
+        : 'Detected: one flattened photo per result.';
+
+    var totals = { categories: 0, cases: 0, images: 0 };
+    var dropped = 0;
+    var rows = '';
+
+    m.categories.forEach(function (category, index) {
+      var result = casesFor(category, m.mode);
+
+      dropped += result.dropped;
+
+      if (!result.cases.length) { return; }
+
+      totals.categories++;
+      totals.cases += result.cases.length;
+
+      var preview = result.cases.slice(0, 5).map(function (c) {
+        var count = c.sets.length > 1 ? ' <code>' + c.sets.length + ' sets</code>' : '';
+        totals.images += c.sets.reduce(function (n, s) { return n + (s.image ? 1 : 2); }, 0);
+        return '<li>' + esc(c.title) + count + '</li>';
+      }).join('');
+
+      result.cases.slice(5).forEach(function (c) {
+        totals.images += c.sets.reduce(function (n, s) { return n + (s.image ? 1 : 2); }, 0);
+      });
+
+      if (result.cases.length > 5) {
+        preview += '<li>&hellip; and ' + (result.cases.length - 5) + ' more</li>';
+      }
+
+      rows += '<tr>' +
+        '<td><input type="text" data-field="name" data-index="' + index + '" value="' + esc(category.name) + '">' +
+        '<div class="muted" style="margin-top:4px">slug: <code>' + esc(category.slug) + '</code></div></td>' +
+        '<td><input type="text" data-field="prefix" data-index="' + index + '" value="' + esc(category.prefix) + '"></td>' +
+        '<td><strong>' + result.cases.length + '</strong> case' + (result.cases.length === 1 ? '' : 's') +
+        '<ul class="cases">' + preview + '</ul></td>' +
+        '</tr>';
+    });
+
+    document.getElementById('cat-rows').innerHTML = rows;
+
+    document.getElementById('stats').innerHTML =
+      tile(totals.categories, 'Categories') +
+      tile(totals.cases, 'Cases') +
+      tile(totals.images, 'Images');
+
+    var notes = m.warnings.slice();
+
+    if (dropped) {
+      notes.push(dropped + ' photo' + (dropped === 1 ? '' : 's') +
+        ' had no matching -before / -after partner and will be left out. Switch to combined images if they are already flattened.');
+    }
+
+    messages.innerHTML = notes.length
+      ? '<div class="msg warn"><strong>Worth checking</strong><ul>' +
+        notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>'
+      : '<div class="msg ok">Everything lines up. Build the archive below.</div>';
+
+    document.getElementById('build').disabled = totals.cases === 0;
+    document.getElementById('build-note').textContent = totals.cases
+      ? totals.cases + ' cases across ' + totals.categories + ' categories'
+      : 'Nothing to build yet.';
+  }
+
+  function tile(value, label) {
+    return '<div class="tile"><b>' + value + '</b><span>' + label + '</span></div>';
+  }
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // Editing a category name or prefix re-numbers its cases live.
+  document.getElementById('cat-rows').addEventListener('input', function (e) {
+    var field = e.target.getAttribute('data-field');
+
+    if (!field || !model) { return; }
+
+    var category = model.categories[parseInt(e.target.getAttribute('data-index'), 10)];
+
+    if (!category) { return; }
+
+    if (field === 'name') {
+      category.name = e.target.value;
+      category.slug = slugify(e.target.value);
+    } else {
+      category.prefix = e.target.value;
+    }
+
+    // Repaint only the affected row's case list, so focus is not stolen.
+    var row = e.target.closest('tr');
+    var result = casesFor(category, model.mode);
+    var list = row.querySelector('.cases');
+    var slugEl = row.querySelector('td .muted code');
+
+    if (slugEl) { slugEl.textContent = category.slug; }
+
+    if (list) {
+      list.innerHTML = result.cases.slice(0, 5).map(function (c) {
+        var count = c.sets.length > 1 ? ' <code>' + c.sets.length + ' sets</code>' : '';
+        return '<li>' + esc(c.title) + count + '</li>';
+      }).join('') + (result.cases.length > 5
+        ? '<li>&hellip; and ' + (result.cases.length - 5) + ' more</li>' : '');
+    }
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* ZIP writer (store only - photos are already compressed)             */
+  /* ------------------------------------------------------------------ */
+
+  var CRC_TABLE = (function () {
+    var table = new Uint32Array(256);
+
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      table[n] = c >>> 0;
+    }
+
+    return table;
+  })();
+
+  function crc32(bytes) {
+    var c = 0xFFFFFFFF;
+
+    for (var i = 0; i < bytes.length; i++) {
+      c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    }
+
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function dosDateTime(date) {
+    var year = Math.max(1980, date.getFullYear());
+
+    return {
+      time: (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1),
+      date: ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate()
+    };
+  }
+
+  function Writer(size) {
+    this.view = new DataView(new ArrayBuffer(size));
+    this.offset = 0;
+  }
+
+  Writer.prototype.u16 = function (value) {
+    this.view.setUint16(this.offset, value, true);
+    this.offset += 2;
+    return this;
+  };
+
+  Writer.prototype.u32 = function (value) {
+    this.view.setUint32(this.offset, value >>> 0, true);
+    this.offset += 4;
+    return this;
+  };
+
+  Writer.prototype.bytes = function (arr) {
+    new Uint8Array(this.view.buffer, this.offset, arr.length).set(arr);
+    this.offset += arr.length;
+    return this;
+  };
+
+  Writer.prototype.done = function () {
+    return new Uint8Array(this.view.buffer);
+  };
+
+  /**
+   * @param {Array<{name: string, data: Uint8Array}>} entries
+   * @param {function(number)} onProgress
+   */
+  function makeZip(entries, onProgress) {
+    var encoder = new TextEncoder();
+    var parts = [];
+    var central = [];
+    var offset = 0;
+    var stamp = dosDateTime(new Date());
+
+    entries.forEach(function (entry, index) {
+      var nameBytes = encoder.encode(entry.name);
+      var crc = crc32(entry.data);
+      var size = entry.data.length;
+
+      var local = new Writer(30 + nameBytes.length);
+      local.u32(0x04034b50).u16(20).u16(0x0800).u16(0)
+        .u16(stamp.time).u16(stamp.date)
+        .u32(crc).u32(size).u32(size)
+        .u16(nameBytes.length).u16(0).bytes(nameBytes);
+
+      parts.push(local.done(), entry.data);
+
+      var dir = new Writer(46 + nameBytes.length);
+      dir.u32(0x02014b50).u16(20).u16(20).u16(0x0800).u16(0)
+        .u16(stamp.time).u16(stamp.date)
+        .u32(crc).u32(size).u32(size)
+        .u16(nameBytes.length).u16(0).u16(0)
+        .u16(0).u16(0).u32(0).u32(offset).bytes(nameBytes);
+
+      central.push(dir.done());
+      offset += 30 + nameBytes.length + size;
+
+      if (onProgress) { onProgress(index + 1); }
+    });
+
+    var centralSize = central.reduce(function (n, part) { return n + part.length; }, 0);
+
+    var end = new Writer(22);
+    end.u32(0x06054b50).u16(0).u16(0)
+      .u16(central.length).u16(central.length)
+      .u32(centralSize).u32(offset).u16(0);
+
+    return new Blob(parts.concat(central, [end.done()]), { type: 'application/zip' });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Build                                                               */
+  /* ------------------------------------------------------------------ */
+
+  document.getElementById('build').addEventListener('click', function () {
+    if (!model) { return; }
+
+    var button = this;
+    var bar = document.getElementById('build-progress');
+    var result = document.getElementById('build-result');
+
+    button.disabled = true;
+    result.innerHTML = '';
+    bar.classList.remove('hidden');
+    bar.value = 0;
+
+    // One ZIP entry per unique source file, named by its category + case.
+    var entries = [];
+    var seen = {};
+    var manifest = { version: 1, generator: 'EKWA Import Builder', image_mode: model.mode, categories: [] };
+
+    function zipPath(category, file) {
+      var base = file.path.split('/').pop();
+      var name = category.slug + '/' + base;
+      var n = 2;
+
+      while (seen[name.toLowerCase()] && seen[name.toLowerCase()] !== file) {
+        name = category.slug + '/' + stemOf(base) + '-' + n + '.' + extOf(base);
+        n++;
+      }
+
+      seen[name.toLowerCase()] = file;
+      file._zipPath = name;
+
+      return name;
+    }
+
+    model.categories.forEach(function (category) {
+      var built = casesFor(category, model.mode);
+
+      if (!built.cases.length) { return; }
+
+      manifest.categories.push({
+        slug: category.slug,
+        name: category.name,
+        case_prefix: category.prefix,
+        cases: built.cases.map(function (c) {
+          return {
+            title: c.title,
+            sets: c.sets.map(function (set) {
+              if (set.image) {
+                return { image: zipPath(category, set.image) };
+              }
+              return { before: zipPath(category, set.before), after: zipPath(category, set.after) };
+            })
+          };
+        })
+      });
+    });
+
+    // Collect the actual bytes, one file at a time so memory stays sane.
+    var wanted = [];
+    var added = {};
+
+    Object.keys(seen).forEach(function (key) {
+      var file = seen[key];
+
+      if (added[file._zipPath]) { return; }
+
+      added[file._zipPath] = true;
+      wanted.push(file);
+    });
+
+    var readCount = 0;
+
+    function readNext(index) {
+      if (index >= wanted.length) {
+        entries.unshift({
+          name: 'gallery.json',
+          data: new TextEncoder().encode(JSON.stringify(manifest, null, 2))
+        });
+
+        var blob = makeZip(entries);
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+
+        link.href = url;
+        link.download = 'gallery-import.zip';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+
+        bar.classList.add('hidden');
+        button.disabled = false;
+        result.innerHTML = '<div class="msg ok"><strong>gallery-import.zip is ready.</strong> ' +
+          wanted.length + ' photos, ' + formatBytes(blob.size) +
+          '. Upload it under <em>BA Gallery &rsaquo; Import</em> in WordPress.</div>';
+        return;
+      }
+
+      var file = wanted[index];
+
+      file.file.arrayBuffer().then(function (buffer) {
+        entries.push({ name: file._zipPath, data: new Uint8Array(buffer) });
+
+        readCount++;
+        bar.value = Math.round((readCount / wanted.length) * 100);
+
+        readNext(index + 1);
+      }).catch(function () {
+        readNext(index + 1);
+      });
+    }
+
+    readNext(0);
+  });
+
+  function formatBytes(bytes) {
+    var units = ['B', 'KB', 'MB', 'GB'];
+    var i = 0;
+
+    while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+
+    return (i === 0 ? bytes : bytes.toFixed(1)) + ' ' + units[i];
+  }
+})();
+</script>
+</body>
+</html>

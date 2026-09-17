@@ -2,8 +2,8 @@
 Contributors: ekwa
 Tags: before after, gallery, dental, medical, transformations, portfolio
 Requires at least: 5.0
-Tested up to: 6.7
-Stable tag: 1.3.0
+Tested up to: 6.8
+Stable tag: 1.4.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -19,6 +19,7 @@ EKWA Before After Gallery is a powerful and elegant plugin for showcasing transf
 * **Beautiful Stacked Card Design** - Modern and elegant card layout with vertically stacked before/after images
 * **Watermarking & Removal** - Add or remove watermarks on images for branding or privacy
 * **Flexible Image Upload** - Add before and after images as a single combined image or separately
+* **Bulk Gallery Import** - Upload a ZIP of photos organised by treatment and the plugin builds the categories, numbered cases and media entries for you
 * **Gallery Settings** - Customize card design and set cards per row for layout flexibility
 * **Multi-Level Filtering** - Filter by main categories and sub-categories
 * **Multiple Image Sets** - Add multiple before/after angles for each case
@@ -69,6 +70,10 @@ Go to BA Gallery > Add New in your WordPress admin. Enter a title, description, 
 
 Yes! Each case can have multiple image sets, allowing you to show different angles or stages of the transformation.
 
+= Can I import an existing gallery in bulk? =
+
+Yes. Go to BA Gallery > Import and upload a ZIP with one folder per treatment. Each folder becomes a category, each photo (or each subfolder of photos) becomes a numbered case such as "Lip Filler Case 01". The Import screen explains the folder layout and links to a bundled browser tool that builds the ZIP for you.
+
 = How do I customize the colors? =
 
 Go to BA Gallery > Settings to change the accent color and other appearance options.
@@ -81,6 +86,15 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 4. Plugin dashboard
 
 == Changelog ==
+
+= 1.4.0 =
+* New Import screen (BA Gallery > Import): upload a ZIP of photos organised into per-treatment folders and the plugin creates the categories, numbered cases, image sets and media library entries in one pass
+* A loose photo in a category folder becomes its own case; a subfolder becomes one case holding every angle inside it
+* Supports both combined before/after composites and separate "-before" / "-after" files, detected automatically, with an option to switch the matching gallery setting to agree
+* Optional gallery.json manifest in the archive sets exact case titles, descriptions, subcategories, per-case label layout and image alt text
+* Preview step lists every category and case the archive will create, plus any warnings, before anything is written
+* Imports run in batches over AJAX with a live progress log, so large archives don't hit the PHP time limit
+* Bundled Import Builder (tools/import-builder.html, linked from the Import screen): drag a folder in, edit the category names and case title prefixes, and download a ready import ZIP - entirely in the browser, nothing is uploaded
 
 = 1.3.0 =
 * New Performance tab: inline CSS, delay JavaScript until user interaction, lazy loading (native or lazysizes markup), and a built-in lazysizes-compatible fallback loader
@@ -109,6 +123,9 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Adds a bulk gallery importer: upload a ZIP of photos organised by treatment and the plugin builds the categories, cases and media entries for you.
 
 = 1.3.0 =
 Adds four new card designs and a category filter style setting, and fixes a debug dump that exposed case data in the page source.

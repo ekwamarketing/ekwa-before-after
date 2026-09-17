@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.3.2
+ * Version: 1.4.0
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -31,12 +31,13 @@ $myUpdateChecker->setBranch('main');
 
 
 //  plugin constants
-define('EKWA_BAG_VERSION', '1.3.1');
+define('EKWA_BAG_VERSION', '1.4.0');
 define('EKWA_BAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('EKWA_BAG_PLUGIN_URL', plugin_dir_url(__FILE__));
 
 // Include required files
 require_once EKWA_BAG_PLUGIN_DIR . 'includes/class-watermark.php';
+require_once EKWA_BAG_PLUGIN_DIR . 'includes/class-importer.php';
 
 /**
  * Main Plugin Class
@@ -49,7 +50,12 @@ class EKWA_Before_After_Gallery {
      * Watermark handler
      */
     private $watermark = null;
-    
+
+    /**
+     * Gallery importer
+     */
+    private $importer = null;
+
     /**
      * Get singleton instance
      */
@@ -65,6 +71,7 @@ class EKWA_Before_After_Gallery {
      */
     private function __construct() {
         $this->watermark = new EKWA_BAG_Watermark();
+        $this->importer  = new EKWA_BAG_Importer();
         $this->init_hooks();
     }
     
@@ -106,7 +113,12 @@ class EKWA_Before_After_Gallery {
         add_action('wp_ajax_ekwa_bag_import_settings', array($this, 'ajax_import_settings'));
         add_action('wp_ajax_ekwa_bag_test_watermark', array($this, 'ajax_test_watermark'));
         add_action('wp_ajax_ekwa_bag_clear_and_reapply', array($this, 'ajax_clear_and_reapply'));
-        
+
+        // Gallery import AJAX hooks
+        add_action('wp_ajax_ekwa_bag_import_prepare', array($this, 'ajax_import_prepare'));
+        add_action('wp_ajax_ekwa_bag_import_run', array($this, 'ajax_import_run'));
+        add_action('wp_ajax_ekwa_bag_import_cancel', array($this, 'ajax_import_cancel'));
+
         // Auto-watermark scheduled event
         add_action('ekwa_bag_auto_watermark', array($this, 'auto_watermark_case'));
     }
@@ -259,6 +271,15 @@ class EKWA_Before_After_Gallery {
         
         add_submenu_page(
             'ekwa-bag',
+            __('Import Gallery', 'ekwa-before-after-gallery'),
+            __('Import', 'ekwa-before-after-gallery'),
+            'manage_options',
+            'ekwa-bag-import',
+            array($this, 'render_import_page')
+        );
+
+        add_submenu_page(
+            'ekwa-bag',
             __('Settings', 'ekwa-before-after-gallery'),
             __('Settings', 'ekwa-before-after-gallery'),
             'manage_options',
@@ -279,6 +300,13 @@ class EKWA_Before_After_Gallery {
      */
     public function render_settings_page() {
         include EKWA_BAG_PLUGIN_DIR . 'includes/admin/settings.php';
+    }
+
+    /**
+     * Render the gallery import page
+     */
+    public function render_import_page() {
+        include EKWA_BAG_PLUGIN_DIR . 'includes/admin/import.php';
     }
     
     /**
@@ -317,6 +345,51 @@ class EKWA_Before_After_Gallery {
                     'removeSet'   => __('Remove this image set?', 'ekwa-before-after-gallery'),
                 )
             ));
+
+            // The import screen carries its own uploader and progress runner.
+            if (strpos($hook, 'ekwa-bag-import') !== false) {
+                wp_enqueue_script(
+                    'ekwa-bag-import',
+                    EKWA_BAG_PLUGIN_URL . 'assets/js/import.js',
+                    array('jquery', 'ekwa-bag-admin'),
+                    EKWA_BAG_VERSION,
+                    true
+                );
+
+                wp_localize_script('ekwa-bag-import', 'ekwaBagImport', array(
+                    'ajaxUrl'    => admin_url('admin-ajax.php'),
+                    'nonce'      => wp_create_nonce('ekwa_bag_admin_nonce'),
+                    'casesUrl'   => admin_url('edit.php?post_type=ekwa_bag_case'),
+                    'batchSize'  => (int) apply_filters('ekwa_bag_import_batch_size', 3),
+                    'maxUpload'  => wp_max_upload_size(),
+                    'strings'    => array(
+                        'analysing'   => __('Reading the archive…', 'ekwa-before-after-gallery'),
+                        'importing'   => __('Importing…', 'ekwa-before-after-gallery'),
+                        'chooseFile'  => __('Choose a .zip archive first.', 'ekwa-before-after-gallery'),
+                        'notZip'      => __('That file is not a .zip archive.', 'ekwa-before-after-gallery'),
+                        'tooBig'      => __('That archive is larger than this server accepts. Split it into a few smaller ZIPs.', 'ekwa-before-after-gallery'),
+                        'networkFail' => __('The server did not respond. If the archive is large, try splitting it up.', 'ekwa-before-after-gallery'),
+                        'confirmLeave' => __('An import is still running. Leaving now will stop it part way through.', 'ekwa-before-after-gallery'),
+                        'newLabel'    => __('new', 'ekwa-before-after-gallery'),
+                        'existsLabel' => __('exists', 'ekwa-before-after-gallery'),
+                        'andMore'     => __('and %d more', 'ekwa-before-after-gallery'),
+                        'setsSuffix'  => __('%d sets', 'ekwa-before-after-gallery'),
+                        'headsUp'     => __('Heads up', 'ekwa-before-after-gallery'),
+                        'finished'    => __('Finished', 'ekwa-before-after-gallery'),
+                        'colCategory' => __('Category', 'ekwa-before-after-gallery'),
+                        'colCases'    => __('Cases', 'ekwa-before-after-gallery'),
+                        'colTitles'   => __('Titles', 'ekwa-before-after-gallery'),
+                        'statImages'  => __('Images', 'ekwa-before-after-gallery'),
+                        'statStyle'   => __('Photo style', 'ekwa-before-after-gallery'),
+                        'styleCombined' => __('Combined', 'ekwa-before-after-gallery'),
+                        'stylePair'   => __('Before + After', 'ekwa-before-after-gallery'),
+                        /* translators: 1: cases created, 2: images added */
+                        'summary'     => __('%1$d cases created, %2$d images added', 'ekwa-before-after-gallery'),
+                        /* translators: %d: cases skipped */
+                        'summarySkipped' => __(', %d skipped', 'ekwa-before-after-gallery'),
+                    ),
+                ));
+            }
         }
     }
     
@@ -1080,6 +1153,122 @@ class EKWA_Before_After_Gallery {
         }
     }
     
+    /**
+     * AJAX: unpack an uploaded gallery ZIP and return what it would create.
+     *
+     * Nothing is written to the database here - the response is a preview the
+     * user confirms before ajax_import_run() does the work.
+     */
+    public function ajax_import_prepare() {
+        check_ajax_referer('ekwa_bag_admin_nonce', 'nonce');
+
+        if (!current_user_can('manage_options') || !current_user_can('upload_files')) {
+            wp_send_json_error(array('message' => __('Permission denied.', 'ekwa-before-after-gallery')));
+        }
+
+        if (empty($_FILES['import_file'])) {
+            wp_send_json_error(array('message' => __('No archive was received. The file may be larger than this server accepts.', 'ekwa-before-after-gallery')));
+        }
+
+        $options = array(
+            'image_mode'      => sanitize_text_field(wp_unslash($_POST['image_mode'] ?? 'auto')),
+            'duplicates'      => sanitize_text_field(wp_unslash($_POST['duplicates'] ?? 'skip')),
+            'post_status'     => sanitize_text_field(wp_unslash($_POST['post_status'] ?? 'publish')),
+            'combined_layout' => sanitize_text_field(wp_unslash($_POST['combined_layout'] ?? '')),
+            'apply_setting'   => !empty($_POST['apply_setting']),
+        );
+
+        $plan = $this->importer->prepare($_FILES['import_file'], $options);
+
+        if (is_wp_error($plan)) {
+            wp_send_json_error(array('message' => $plan->get_error_message()));
+        }
+
+        wp_send_json_success(array(
+            'token'      => $plan['token'],
+            'source'     => $plan['source'],
+            'imageMode'  => $plan['options']['image_mode'],
+            'stats'      => $plan['stats'],
+            'warnings'   => $plan['warnings'],
+            'categories' => $this->summarise_import_categories($plan),
+        ));
+    }
+
+    /**
+     * Group a prepared plan's cases by category for the preview table.
+     */
+    private function summarise_import_categories($plan) {
+        $rows = array();
+
+        foreach ($plan['categories'] as $slug => $category) {
+            $existing = get_term_by('slug', $slug, 'ekwa_bag_category');
+
+            $rows[$slug] = array(
+                'name'     => $category['name'],
+                'slug'     => $slug,
+                'isNew'    => !($existing instanceof WP_Term),
+                'cases'    => array(),
+                'caseCount' => 0,
+            );
+        }
+
+        foreach ($plan['cases'] as $case) {
+            if (!isset($rows[$case['category']])) {
+                continue;
+            }
+
+            $rows[$case['category']]['caseCount']++;
+
+            // Only the first few titles are shown; the rest are counted.
+            if (count($rows[$case['category']]['cases']) < 4) {
+                $rows[$case['category']]['cases'][] = array(
+                    'title' => $case['title'],
+                    'sets'  => count($case['sets']),
+                );
+            }
+        }
+
+        return array_values($rows);
+    }
+
+    /**
+     * AJAX: import one slice of a prepared plan.
+     */
+    public function ajax_import_run() {
+        check_ajax_referer('ekwa_bag_admin_nonce', 'nonce');
+
+        if (!current_user_can('manage_options') || !current_user_can('upload_files')) {
+            wp_send_json_error(array('message' => __('Permission denied.', 'ekwa-before-after-gallery')));
+        }
+
+        $token  = sanitize_text_field(wp_unslash($_POST['token'] ?? ''));
+        $offset = absint($_POST['offset'] ?? 0);
+        $limit  = absint($_POST['limit'] ?? 3);
+
+        $result = $this->importer->process_batch($token, $offset, $limit);
+
+        if (is_wp_error($result)) {
+            wp_send_json_error(array('message' => $result->get_error_message()));
+        }
+
+        wp_send_json_success($result);
+    }
+
+    /**
+     * AJAX: throw away a prepared import the user backed out of.
+     */
+    public function ajax_import_cancel() {
+        check_ajax_referer('ekwa_bag_admin_nonce', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(array('message' => __('Permission denied.', 'ekwa-before-after-gallery')));
+        }
+
+        $this->importer->cleanup(sanitize_text_field(wp_unslash($_POST['token'] ?? '')));
+
+        wp_send_json_success();
+    }
+
     /**
      * Auto-apply watermarks to case images
      */

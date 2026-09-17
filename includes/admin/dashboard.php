@@ -64,6 +64,7 @@ $filter_style  = $settings['filter_style'] ?? 'tags';
 $cards_per_row = absint($settings['cards_per_row'] ?? 3);
 
 $settings_url = admin_url('admin.php?page=ekwa-bag-settings');
+$import_url   = admin_url('admin.php?page=ekwa-bag-import');
 
 // Performance flags, shown so nobody has to dig through the tabs
 $perf_flags = array(
@@ -103,6 +104,10 @@ $lazyload = $settings['perf_lazyload'] ?? 'native';
             <a href="<?php echo esc_url(admin_url('post-new.php?post_type=ekwa_bag_case')); ?>" class="ekwa-bag-btn ekwa-bag-btn-light">
                 <span class="dashicons dashicons-plus-alt2"></span>
                 <?php esc_html_e('Add New Case', 'ekwa-before-after-gallery'); ?>
+            </a>
+            <a href="<?php echo esc_url($import_url); ?>" class="ekwa-bag-btn ekwa-bag-btn-ghost">
+                <span class="dashicons dashicons-upload"></span>
+                <?php esc_html_e('Import', 'ekwa-before-after-gallery'); ?>
             </a>
             <a href="<?php echo esc_url($settings_url); ?>" class="ekwa-bag-btn ekwa-bag-btn-ghost">
                 <span class="dashicons dashicons-admin-settings"></span>
@@ -321,6 +326,10 @@ $lazyload = $settings['perf_lazyload'] ?? 'native';
         <a href="<?php echo esc_url($settings_url . '#tools'); ?>" class="ekwa-bag-quick-link">
             <span class="dashicons dashicons-shield"></span>
             <?php esc_html_e('Watermark Tools', 'ekwa-before-after-gallery'); ?>
+        </a>
+        <a href="<?php echo esc_url($import_url); ?>" class="ekwa-bag-quick-link">
+            <span class="dashicons dashicons-upload"></span>
+            <?php esc_html_e('Import Gallery', 'ekwa-before-after-gallery'); ?>
         </a>
     </div>
 </div>

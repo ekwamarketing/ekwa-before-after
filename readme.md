@@ -25,6 +25,7 @@ A beautiful, modern, and highly customizable before-and-after gallery plugin for
 - **Before/After Labels**: Toggle "Before" / "After" overlay labels on images
 - **Image Watermarking**: Apply text or image watermarks with configurable position, opacity, size, color, and padding
 - **Bulk Watermark Tools**: Apply or remove watermarks across all cases from the Tools tab
+- **Bulk Gallery Import**: Upload a ZIP of photos organised by treatment and the plugin builds the categories, numbered cases and media library entries for you — with a bundled browser tool that prepares the ZIP
 - **Settings Import/Export**: Export your settings as JSON and import them on another site
 - **Auto-Updates**: Pulls plugin updates directly from GitHub — no manual zip uploads needed
 - **Responsive Design**: Fully mobile-friendly across all screen sizes
@@ -281,6 +282,95 @@ Default categories created on activation:
 - Orthodontic → Clear Aligners, Braces
 
 Manage categories at **BA Gallery → Categories**.
+
+---
+
+## Importing an Existing Gallery
+
+**BA Gallery → Import** takes a ZIP of photos and builds the whole gallery in one pass: it creates the categories, makes a numbered case for each patient, adds every photo to the media library, and wires up the image sets.
+
+### Folder layout
+
+One folder per treatment at the top level of the ZIP. Inside it, a loose photo is its own case; a subfolder is one case holding several angles of the same patient.
+
+```
+gallery.zip
+├── lip-filler/
+│   ├── versa-05cc.jpg        →  Lip Filler Case 01
+│   ├── restylane-2cc.jpg     →  Lip Filler Case 02
+│   └── rha-filler.jpg        →  Lip Filler Case 03
+├── liposuction/
+│   ├── case-01/              →  Liposuction Case 01  (3 image sets)
+│   │   ├── front.jpg
+│   │   ├── oblique.jpg
+│   │   └── back.jpg
+│   └── case-02/              →  Liposuction Case 02  (2 image sets)
+│       ├── front.jpg
+│       └── oblique.jpg
+└── neurotoxin/
+    └── daxxify-chin.jpg      →  Neurotoxin Case 01
+```
+
+- Folder names are tidied for display: `lip-filler` becomes **Lip Filler**. Existing categories with a matching slug are reused, never duplicated.
+- Cases are numbered in folder order. Prefix names with `01-`, `02-` to control which case gets which number.
+- Zipping the parent folder is fine — a single wrapper folder is stepped into automatically.
+- Photos sitting loose at the top level, outside any category folder, are skipped and reported.
+- JPG, PNG, WebP, GIF and AVIF are accepted; everything else in the archive is discarded on extraction.
+- Re-running the same archive is safe — matching case titles are skipped by default.
+
+### Separate before & after files
+
+If your photos are not flattened into a single composite, end each filename with `-before` or `-after`. Files sharing the rest of the name are paired up:
+
+```
+veneers/
+├── smile-01-before.jpg  ┐
+├── smile-01-after.jpg   ┘ →  Veneers Case 01
+├── smile-02-before.jpg  ┐
+└── smile-02-after.jpg   ┘ →  Veneers Case 02
+```
+
+The importer detects which style an archive uses and — with **Match the gallery setting** ticked — flips *Upload Before/After as Single Combined Image* to agree with it. The gallery renders every case the same way, so that setting has to match the photos.
+
+### gallery.json
+
+Folder names can only carry so much. Drop a `gallery.json` at the root of the ZIP to set exact case titles, descriptions, subcategories, per-case label layout and image alt text:
+
+```json
+{
+  "version": 1,
+  "image_mode": "combined",
+  "categories": [
+    {
+      "slug": "lip-filler",
+      "name": "Lip Filler",
+      "case_prefix": "Lip Filler",
+      "cases": [
+        {
+          "title": "Lip Filler Case 01",
+          "description": "Versa 0.5cc, cannula technique.",
+          "layout": "horizontal",
+          "sets": [
+            { "image": "lip-filler/versa-05cc.jpg", "alt": "Before and after lip filler" }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Every field except `sets` is optional. Omit `title` and cases are numbered from `case_prefix` (or the category name). For separate files, replace `"image"` with `"before"` and `"after"`. `layout` accepts `auto`, `horizontal` or `vertical` and maps to the per-case Before/After label layout.
+
+### Import Builder
+
+Bundled with the plugin at `tools/import-builder.html`, linked from the top of the Import screen. Drag a folder in and it groups the photos, lets you edit category names and case title prefixes, and hands back a ready ZIP with a `gallery.json` written for you. It runs entirely in the browser — no photo is uploaded anywhere.
+
+### Notes
+
+- Uploads are limited by the server's `upload_max_filesize` / `post_max_size`. The Import screen shows the ceiling; large libraries go in more reliably as one archive per category.
+- Cases are imported a few at a time over AJAX so long imports don't hit the PHP time limit. Tune the slice with the `ekwa_bag_import_batch_size` filter.
+- Extracted archives live in `uploads/ekwa-bag-imports/` under a random folder name and are deleted when the import finishes, is cancelled, or after 24 hours.
 
 ---
 
