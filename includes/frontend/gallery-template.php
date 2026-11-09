@@ -4,7 +4,7 @@
  *
  * Expects (set by EKWA_Before_After_Gallery::render_shortcode):
  * $atts, $cases, $categories, $card_design, $filter_style, $cards_per_row,
- * $show_labels, $show_case_title, $gallery_instance
+ * $show_labels, $show_case_title, $modal_layout, $gallery_instance
  */
 
 if (!defined('ABSPATH')) {
@@ -80,7 +80,7 @@ echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutp
     </div>
 
     <!-- Modal -->
-    <div class="ekwa-bag-modal" id="ekwa-bag-modal<?php echo esc_attr($uid); ?>" role="dialog" aria-modal="true" aria-hidden="true" aria-label="<?php esc_attr_e('Case details', 'ekwa-before-after-gallery'); ?>">
+    <div class="ekwa-bag-modal ekwa-bag-modal-layout-<?php echo esc_attr($modal_layout); ?>" data-modal-layout="<?php echo esc_attr($modal_layout); ?>" id="ekwa-bag-modal<?php echo esc_attr($uid); ?>" role="dialog" aria-modal="true" aria-hidden="true" aria-label="<?php esc_attr_e('Case details', 'ekwa-before-after-gallery'); ?>">
         <div class="ekwa-bag-modal-backdrop" id="ekwa-bag-modalBackdrop<?php echo esc_attr($uid); ?>"></div>
         <div class="ekwa-bag-modal-content">
             <div class="ekwa-bag-modal-header">

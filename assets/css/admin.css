@@ -2477,3 +2477,108 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* --- case popup layout mockups --------------------------------------- */
+/* Classic: one centred card, image between a header and footer bar */
+.ekwa-bag-mp-classic i:nth-child(1) { left: 28%; right: 28%; top: 8px; bottom: 8px; background: #fff; border: 1px solid #ddd7cd; border-radius: 4px; }
+.ekwa-bag-mp-classic i:nth-child(2) { left: calc(28% + 7px); right: calc(28% + 7px); top: 22px; height: 30px; background: #c9a87c; }
+.ekwa-bag-mp-classic i:nth-child(3) { left: calc(28% + 7px); right: calc(28% + 7px); top: 58px; height: 6px; background: #d5cec3; border-radius: 3px; }
+.ekwa-bag-mp-classic::after {
+    content: '';
+    position: absolute;
+    left: calc(28% + 7px);
+    width: 30%;
+    top: 13px;
+    height: 4px;
+    background: #8c7a5f;
+    border-radius: 2px;
+}
+
+/* Split Panel: wide card, image on the left, text lines on the right */
+.ekwa-bag-mp-split i:nth-child(1) { left: 12px; right: 12px; top: 8px; bottom: 8px; background: #fff; border: 1px solid #ddd7cd; border-radius: 4px; }
+.ekwa-bag-mp-split i:nth-child(2) { left: 13px; width: 58%; top: 9px; bottom: 9px; background: #c9a87c; border-radius: 3px 0 0 3px; }
+.ekwa-bag-mp-split i:nth-child(3) { right: 20px; width: calc(42% - 40px); top: 18px; height: 5px; background: #8c7a5f; border-radius: 2px; }
+.ekwa-bag-mp-split::after {
+    content: '';
+    position: absolute;
+    right: 20px;
+    width: calc(42% - 40px);
+    top: 30px;
+    bottom: 16px;
+    background:
+        linear-gradient(#d5cec3, #d5cec3) 0 0 / 100% 4px no-repeat,
+        linear-gradient(#d5cec3, #d5cec3) 0 9px / 80% 4px no-repeat,
+        linear-gradient(#e6e1d9, #e6e1d9) 0 100% / 100% 8px no-repeat;
+}
+
+/* Full-Screen Lightbox: dark stage, image centred, arrows at the edges */
+.ekwa-bag-mp-lightbox { background: #26231f; }
+.ekwa-bag-mp-lightbox i:nth-child(1) { left: 26%; right: 26%; top: 10px; bottom: 16px; background: #c9a87c; }
+.ekwa-bag-mp-lightbox i:nth-child(2),
+.ekwa-bag-mp-lightbox i:nth-child(3) { top: calc(50% - 8px); width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); }
+.ekwa-bag-mp-lightbox i:nth-child(2) { left: 10px; }
+.ekwa-bag-mp-lightbox i:nth-child(3) { right: 10px; }
+.ekwa-bag-mp-lightbox::after {
+    content: '';
+    position: absolute;
+    left: 42%;
+    right: 42%;
+    bottom: 6px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.45);
+    border-radius: 2px;
+}
+
+/* Immersive: dark stage edge to edge, white details panel on the right */
+.ekwa-bag-mp-immersive { background: #141210; }
+.ekwa-bag-mp-immersive i:nth-child(1) { right: 0; top: 0; bottom: 0; width: 34%; background: #fff; border-radius: 0; }
+.ekwa-bag-mp-immersive i:nth-child(2) { left: 14%; width: 38%; top: 12px; bottom: 12px; background: #c9a87c; }
+.ekwa-bag-mp-immersive i:nth-child(3) { right: 8%; width: 18%; top: 14px; height: 5px; background: #8c7a5f; border-radius: 2px; }
+.ekwa-bag-mp-immersive::after {
+    content: '';
+    position: absolute;
+    right: 8%;
+    width: 18%;
+    top: 26px;
+    bottom: 12px;
+    background:
+        linear-gradient(#d5cec3, #d5cec3) 0 0 / 100% 4px no-repeat,
+        linear-gradient(#d5cec3, #d5cec3) 0 9px / 80% 4px no-repeat,
+        linear-gradient(#e6e1d9, #e6e1d9) 0 100% / 100% 8px no-repeat;
+}
+
+/* Studio: light full-screen stage, photo with a soft shadow */
+.ekwa-bag-mp-studio { background: #f7f4ef; }
+.ekwa-bag-mp-studio i:nth-child(1) { left: 26%; right: 26%; top: 10px; bottom: 16px; background: #c9a87c; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+.ekwa-bag-mp-studio i:nth-child(2),
+.ekwa-bag-mp-studio i:nth-child(3) { top: calc(50% - 8px); width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 1px solid #ddd7cd; }
+.ekwa-bag-mp-studio i:nth-child(2) { left: 10px; }
+.ekwa-bag-mp-studio i:nth-child(3) { right: 10px; }
+.ekwa-bag-mp-studio::after {
+    content: '';
+    position: absolute;
+    left: 42%;
+    right: 42%;
+    bottom: 6px;
+    height: 4px;
+    background: #c8c2b8;
+    border-radius: 2px;
+}
+
+/* Framed: dark stage, photo in a white border, caption below */
+.ekwa-bag-mp-framed { background: #26231f; }
+.ekwa-bag-mp-framed i:nth-child(1) { left: 30%; right: 30%; top: 9px; bottom: 22px; background: #c9a87c; border: 3px solid #fff; border-radius: 1px; }
+.ekwa-bag-mp-framed i:nth-child(2),
+.ekwa-bag-mp-framed i:nth-child(3) { top: calc(50% - 12px); width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); }
+.ekwa-bag-mp-framed i:nth-child(2) { left: 10px; }
+.ekwa-bag-mp-framed i:nth-child(3) { right: 10px; }
+.ekwa-bag-mp-framed::after {
+    content: '';
+    position: absolute;
+    left: 38%;
+    right: 38%;
+    bottom: 10px;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 2px;
+}

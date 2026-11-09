@@ -3,7 +3,7 @@ Contributors: ekwa
 Tags: before after, gallery, dental, medical, transformations, portfolio
 Requires at least: 5.0
 Tested up to: 6.8
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -87,6 +87,15 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 
 == Changelog ==
 
+= 1.5.0 =
+* New Case Popup Layout setting (Gallery tab) with six designs: Classic, Split Panel, Immersive, Full-Screen Lightbox, Studio and Framed
+* Split Panel puts the photo in its own full-height column with the title, description, views and navigation in a side panel
+* Immersive, Lightbox, Studio and Framed open the case full screen so the photo gets as much of the screen as possible
+* New `modal` shortcode attribute to pick the popup layout per gallery, e.g. [ekwa_gallery modal="split"]
+* A separate before/after pair is stacked automatically when that shows the photos larger than side by side
+* The popup no longer stretches wider than a small photo needs
+* Close and Previous/Next icons are drawn in CSS, so they show even when the theme does not load Font Awesome
+
 = 1.4.0 =
 * New Import screen (BA Gallery > Import): upload a ZIP of photos organised into per-treatment folders and the plugin creates the categories, numbered cases, image sets and media library entries in one pass
 * A loose photo in a category folder becomes its own case; a subfolder becomes one case holding every angle inside it
@@ -123,6 +132,9 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Adds a Case Popup Layout setting with five new popup designs that give the photo far more of the screen. Existing galleries keep the Classic popup until you choose another.
 
 = 1.4.0 =
 Adds a bulk gallery importer: upload a ZIP of photos organised by treatment and the plugin builds the categories, cases and media entries for you.

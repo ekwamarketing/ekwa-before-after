@@ -91,6 +91,23 @@
     var MODAL_MIN_W = 480;
     var MODAL_MIN_IMG_H = 160;
 
+    // Case popup layouts, grouped by how they are built:
+    //   panel - image column beside a fixed-width details panel
+    //   stage - full screen, details above and below the image
+    // Split Panel's dialog hugs the image, so it can grow much wider than
+    // Classic; the full-screen layouts always fill the viewport.
+    var MODAL_FAMILIES = {
+        'classic':   '',
+        'split':     'panel',
+        'immersive': 'panel',
+        'lightbox':  'stage',
+        'studio':    'stage',
+        'framed':    'stage'
+    };
+    var MODAL_LAYOUTS = Object.keys(MODAL_FAMILIES);
+    var SPLIT_MAX_W = 1320;
+    var SPLIT_MIN_W = 680;
+
     /* ---------------------------------------------------------------
      * Gallery
      * ------------------------------------------------------------- */
@@ -119,6 +136,8 @@
             this.showCaseTitle = this.data.showCaseTitle === undefined ? true : truthy(this.data.showCaseTitle);
             this.showCardDescription = this.data.showCardDescription === undefined ? true : truthy(this.data.showCardDescription);
             this.lazyLoad = ['none', 'native', 'lazysizes'].indexOf(this.data.lazyLoad) !== -1 ? this.data.lazyLoad : 'native';
+            this.modalLayout = MODAL_LAYOUTS.indexOf(this.data.modalLayout) !== -1 ? this.data.modalLayout : 'classic';
+            this.stackPair = false;
 
             this.init();
         }
@@ -202,6 +221,12 @@
             var w = this.wrapper;
 
             this.elModal.classList.add('ekwa-bag-modal-portal');
+            MODAL_LAYOUTS.forEach(function(layout) {
+                this.elModal.classList.toggle('ekwa-bag-modal-layout-' + layout, layout === this.modalLayout);
+            }, this);
+            this.elModal.classList.toggle('ekwa-bag-modal-panel', MODAL_FAMILIES[this.modalLayout] === 'panel');
+            this.elModal.classList.toggle('ekwa-bag-modal-stage', MODAL_FAMILIES[this.modalLayout] === 'stage');
+            this.elModal.setAttribute('data-modal-layout', this.modalLayout);
             if (w.classList.contains('ekwa-bag-bg-transparent')) {
                 this.elModal.classList.add('ekwa-bag-bg-transparent');
             }
@@ -933,14 +958,79 @@
                 return;
             }
 
+            this.choosePairArrangement();
+
             // Two passes: narrowing the dialog can re-wrap the description and
             // the title, which changes how much height is left for the image.
             for (var pass = 0; pass < 2; pass++) {
                 var layout = this.measureModalLayout();
 
                 this.elModal.style.setProperty('--ekwa-bag-modal-img-max', layout.maxHeight + 'px');
-                this.elModal.style.setProperty('--ekwa-bag-modal-max-w', this.modalContentWidth(layout) + 'px');
+
+                // Only Classic and Split Panel hug the image; the other
+                // layouts always cover the whole screen.
+                if (layout.mode === 'classic' || layout.mode === 'split') {
+                    this.elModal.style.setProperty('--ekwa-bag-modal-max-w', this.modalContentWidth(layout) + 'px');
+                } else {
+                    this.elModal.style.removeProperty('--ekwa-bag-modal-max-w');
+                }
             }
+        }
+
+        /**
+         * Every layout except Classic: put a separate before/after pair one
+         * above the other when that shows the photos larger than side by
+         * side. Two wide landscape shots next to each other end up as thin
+         * strips; stacked they get roughly twice the height.
+         */
+        choosePairArrangement() {
+            var images = this.elModalImages;
+            var view = this.currentCase && this.currentCase.sets[this.currentViewIdx];
+
+            this.stackPair = false;
+            if (images) {
+                images.classList.remove('ekwa-bag-pair-stacked');
+            }
+
+            if (!images || !view || view.isCombined || this.modalLayout === 'classic') {
+                return;
+            }
+
+            var layout = this.measureModalLayout();
+            if (layout.mode === 'classic') {
+                return;
+            }
+
+            var w = parseFloat(view.beforeWidth);
+            var h = parseFloat(view.beforeHeight);
+            if (!w || !h || !isFinite(w) || !isFinite(h)) {
+                return;
+            }
+
+            var aspect = w / h;
+            var style = window.getComputedStyle(images);
+            var gap = px(style.columnGap) || px(style.rowGap);
+            var mediaW;
+
+            // Width the frame padding of each photo takes (Framed only)
+            var boxPad = layout.boxPadX;
+
+            if (layout.mode === 'split') {
+                // The dialog grows to fit, so measure against its ceiling.
+                var frame = window.getComputedStyle(this.elModal);
+                var viewportW = document.documentElement.clientWidth || window.innerWidth;
+                mediaW = Math.min(SPLIT_MAX_W, viewportW - px(frame.paddingLeft) - px(frame.paddingRight)) -
+                    layout.panelWidth - layout.sidePad;
+            } else {
+                mediaW = images.clientWidth - px(style.paddingLeft) - px(style.paddingRight);
+            }
+
+            var height = layout.maxHeight;
+            var sideBySide = Math.min(height, ((mediaW - gap) / 2 - boxPad) / aspect, h);
+            var stacked = Math.min((height - gap) / 2, (mediaW - boxPad) / aspect, h);
+
+            this.stackPair = stacked > sideBySide * 1.05;
+            images.classList.toggle('ekwa-bag-pair-stacked', this.stackPair);
         }
 
         /**
@@ -950,15 +1040,38 @@
         measureModalLayout() {
             var viewport = window.innerHeight || document.documentElement.clientHeight;
             var frame = window.getComputedStyle(this.elModal);
+            var content = window.getComputedStyle(this.elModalContent);
             var framePad = px(frame.paddingTop) + px(frame.paddingBottom);
 
-            // Mirrors max-height: 90vh on .ekwa-bag-modal-content
-            var available = Math.min(viewport * 0.9, viewport - framePad);
+            // The dialog's own max-height (90vh Classic, 92vh Split Panel,
+            // none for the full-screen layouts), resolved to pixels.
+            var available = viewport - framePad;
+            var cap = parseFloat(content.maxHeight);
+            if (!isNaN(cap)) {
+                available = Math.min(available, cap);
+            }
 
-            available -= outerHeight(this.elModalHeader);
-            available -= outerHeight(this.elModalFooter);
-            available -= outerHeight(this.elModalDesc);
-            available -= outerHeight(this.elModalThumbsSection);
+            // The panel layouts only switch to their two-column grid once
+            // there is room for the side panel; on phones the CSS stacks them
+            // the Classic way, so they are measured the Classic way too.
+            var mode = this.modalLayout;
+            var family = MODAL_FAMILIES[mode];
+            if (family === 'panel' && content.display !== 'grid') {
+                mode = 'classic';
+                family = '';
+            }
+
+            // In the panel layouts the header, description, thumbnails and
+            // footer live in the side column, so the image gets the full height.
+            var panelWidth = 0;
+            if (family === 'panel') {
+                panelWidth = this.elModalHeader ? this.elModalHeader.getBoundingClientRect().width : 0;
+            } else {
+                available -= outerHeight(this.elModalHeader);
+                available -= outerHeight(this.elModalFooter);
+                available -= outerHeight(this.elModalDesc);
+                available -= outerHeight(this.elModalThumbsSection);
+            }
 
             var sidePad = 0;
             if (this.elModalBody) {
@@ -969,31 +1082,56 @@
 
             var boxes = 1;
             var columnGap = 0;
+            var boxPadX = 0;
 
             if (this.elModalImages) {
                 var images = window.getComputedStyle(this.elModalImages);
                 available -= px(images.marginTop) + px(images.marginBottom);
+                available -= px(images.paddingTop) + px(images.paddingBottom);
+                sidePad += px(images.paddingLeft) + px(images.paddingRight);
                 columnGap = px(images.columnGap);
 
-                boxes = qsa('.ekwa-bag-modal-img-box', this.elModalImages).filter(function(box) {
+                var visible = qsa('.ekwa-bag-modal-img-box', this.elModalImages).filter(function(box) {
                     return window.getComputedStyle(box).display !== 'none';
-                }).length || 1;
+                });
+                boxes = visible.length || 1;
 
-                // Below 900px separate before/after images stack into one
-                // column. Each still gets the full height - splitting it
-                // between them leaves both too small to read, and scrolling
-                // from one to the next is the expected move on a phone.
-                var columns = String(images.gridTemplateColumns).split(/\s+/).filter(Boolean).length;
-                if (columns <= 1) {
+                // Framed puts a white border round each photo
+                if (visible.length) {
+                    var box = window.getComputedStyle(visible[0]);
+                    available -= px(box.paddingTop) + px(box.paddingBottom) +
+                        px(box.borderTopWidth) + px(box.borderBottomWidth);
+                    boxPadX = px(box.paddingLeft) + px(box.paddingRight) +
+                        px(box.borderLeftWidth) + px(box.borderRightWidth);
+                }
+
+                if (this.stackPair) {
+                    // Both photos share the height, one above the other.
+                    available = (available - px(images.rowGap)) / 2;
                     boxes = 1;
+                } else if (images.display === 'flex') {
+                    // The non-Classic layouts lay the pair out in a flex row
+                    // (a stacked pair is handled above).
+                } else {
+                    // Below 900px separate before/after images stack into one
+                    // column. Each still gets the full height - splitting it
+                    // between them leaves both too small to read, and scrolling
+                    // from one to the next is the expected move on a phone.
+                    var columns = String(images.gridTemplateColumns).split(/\s+/).filter(Boolean).length;
+                    if (columns <= 1) {
+                        boxes = 1;
+                    }
                 }
             }
 
             return {
+                mode: mode,
                 maxHeight: Math.max(MODAL_MIN_IMG_H, Math.floor(available)),
                 boxes: boxes,
                 columnGap: columnGap,
-                sidePad: sidePad
+                sidePad: sidePad,
+                boxPadX: boxPadX,
+                panelWidth: panelWidth
             };
         }
 
@@ -1002,23 +1140,32 @@
          * Falls back to the full width whenever the aspect ratio is unknown.
          */
         modalContentWidth(layout) {
+            var split = layout.mode === 'split';
+            var minW = split ? SPLIT_MIN_W : MODAL_MIN_W;
+            var maxW = split ? SPLIT_MAX_W : MODAL_MAX_W;
+
             var view = this.currentCase && this.currentCase.sets[this.currentViewIdx];
             if (!view) {
-                return MODAL_MAX_W;
+                return maxW;
             }
 
             var w = parseFloat(view.beforeWidth);
             var h = parseFloat(view.beforeHeight);
 
             if (!w || !h || !isFinite(w) || !isFinite(h)) {
-                return MODAL_MAX_W;
+                return maxW;
             }
 
-            var width = (layout.maxHeight * (w / h)) * layout.boxes +
-                layout.columnGap * (layout.boxes - 1) +
-                layout.sidePad;
+            // Images are never scaled up past their own size, so a small
+            // photo should not leave the dialog stretched around it.
+            var imgHeight = Math.min(layout.maxHeight, h);
 
-            return clamp(Math.round(width), MODAL_MIN_W, MODAL_MAX_W);
+            var width = (imgHeight * (w / h) + layout.boxPadX) * layout.boxes +
+                layout.columnGap * (layout.boxes - 1) +
+                layout.sidePad +
+                layout.panelWidth;
+
+            return clamp(Math.round(width), minW, maxW);
         }
 
         setModalImage(el, src, alt, width, height) {

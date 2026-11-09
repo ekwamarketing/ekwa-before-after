@@ -2424,3 +2424,508 @@
 .ekwa-bag-bg-transparent .ekwa-bag-modal-footer {
     background: var(--ekwa-bg);
 }
+
+/* =============================================
+   POPUP ICONS
+   Close and Prev/Next are drawn in CSS so the dialog never depends on the
+   theme loading Font Awesome. The <i> tags stay in the markup for any
+   custom CSS that targets them, but are hidden.
+   ============================================= */
+.ekwa-bag-modal-close i,
+.ekwa-bag-modal-nav-btn i {
+    display: none;
+}
+
+.ekwa-bag-modal-close {
+    position: relative;
+}
+
+.ekwa-bag-modal-close::before,
+.ekwa-bag-modal-close::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 1px;
+}
+
+.ekwa-bag-modal-close::before {
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.ekwa-bag-modal-close::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.ekwa-bag-modal-prev::before,
+.ekwa-bag-modal-next::after {
+    content: '';
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+}
+
+.ekwa-bag-modal-prev::before {
+    transform: translateX(2px) rotate(-45deg);
+}
+
+.ekwa-bag-modal-next::after {
+    transform: translateX(-2px) rotate(135deg);
+}
+
+/* =============================================
+   CASE POPUP LAYOUTS
+   Classic is the base modal styling above. The other layouts reuse the same
+   markup: .ekwa-bag-modal-body is flattened with display: contents so the
+   header, images, description, thumbnails and footer can be placed on the
+   dialog's own grid. The script adds a family class to the dialog:
+     .ekwa-bag-modal-panel  Split Panel, Immersive
+     .ekwa-bag-modal-stage  Lightbox, Studio, Framed
+   Selectors start with .ekwa-bag-modal so they win over the transparent-
+   background overrides above.
+   ============================================= */
+
+/* --- Shared: the image area ------------------------------------------
+   A flex row keeps a before/after pair together in the middle instead of
+   centring each photo in its own half. The script switches a pair to a
+   column (.ekwa-bag-pair-stacked) when that shows the photos larger. */
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-images {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-images.ekwa-bag-pair-stacked {
+    flex-direction: column;
+    justify-content: center;
+    justify-content: safe center;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-img-box {
+    flex: 0 1 auto;
+    align-self: auto;
+}
+
+/* --- Panel family: image column + details panel ----------------------
+   Phones keep the Classic stack - the side panel needs the room. The
+   script checks for display: grid to know which way to measure. */
+@media (min-width: 768px) {
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--ekwa-bag-modal-panel-w, 340px);
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "media header"
+            "media desc"
+            "media thumbs"
+            "media footer";
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-body {
+        display: contents;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-images {
+        grid-area: media;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
+        padding: 20px;
+        background: var(--ekwa-bg);
+        overflow: hidden;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-images.ekwa-bag-pair-stacked {
+        flex-direction: column;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-img-box {
+        flex: 0 1 auto;
+        align-self: auto;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-header {
+        grid-area: header;
+        padding: 26px 24px 18px;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-title {
+        font-size: 1.35rem;
+    }
+
+    /* Fills the free height of the panel and scrolls on its own when long */
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-desc {
+        grid-area: desc;
+        min-height: 0;
+        max-height: none;
+        margin: 0;
+        padding: 18px 24px;
+        background: transparent;
+        border-radius: 0;
+        overflow-y: auto;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-desc p {
+        font-size: 0.92rem;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-thumbs-section {
+        grid-area: thumbs;
+        margin: 0;
+        padding: 16px 24px 10px;
+        border-top: 1px solid var(--ekwa-border);
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-thumbs {
+        flex-wrap: wrap;
+        max-height: 140px;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-panel .ekwa-bag-modal-footer {
+        grid-area: footer;
+        padding: 16px 24px;
+    }
+
+    /* Split Panel: a card that hugs the image. The minimum height stops a
+       wide photo from turning the whole popup into a thin strip. */
+    .ekwa-bag-modal.ekwa-bag-modal-layout-split .ekwa-bag-modal-content {
+        max-height: 92vh;
+        min-height: min(560px, 92vh);
+    }
+
+    /* Immersive: edge to edge, the photo on a dark stage */
+    .ekwa-bag-modal.ekwa-bag-modal-layout-immersive {
+        padding: 0;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-layout-immersive .ekwa-bag-modal-backdrop {
+        background: #0b0b0b;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-layout-immersive .ekwa-bag-modal-content {
+        --ekwa-bag-modal-panel-w: 380px;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-layout-immersive .ekwa-bag-modal-images {
+        padding: 32px;
+        background: #0b0b0b;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-layout-immersive .ekwa-bag-modal-img-box {
+        border-radius: 4px;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-layout-immersive .ekwa-bag-modal-header {
+        padding-top: 32px;
+    }
+}
+
+/* --- Stage family: full screen, details above and below the photo ----
+   Colours come from variables so Lightbox (dark), Studio (light) and
+   Framed share every rule. */
+.ekwa-bag-modal.ekwa-bag-modal-stage {
+    --ekwa-stage-bg: rgba(8, 8, 8, 0.95);
+    --ekwa-stage-fg: #fff;
+    --ekwa-stage-soft: rgba(255, 255, 255, 0.72);
+    --ekwa-stage-faint: rgba(255, 255, 255, 0.1);
+    --ekwa-stage-line: rgba(255, 255, 255, 0.22);
+    --ekwa-stage-hover-bg: #fff;
+    --ekwa-stage-hover-fg: #111;
+    padding: 0;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-studio {
+    --ekwa-stage-bg: var(--ekwa-bg);
+    --ekwa-stage-fg: var(--ekwa-text);
+    --ekwa-stage-soft: var(--ekwa-text-soft);
+    --ekwa-stage-faint: rgba(0, 0, 0, 0.05);
+    --ekwa-stage-line: rgba(0, 0, 0, 0.12);
+    --ekwa-stage-hover-bg: var(--ekwa-text);
+    --ekwa-stage-hover-fg: #fff;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-backdrop {
+    background: var(--ekwa-stage-bg);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-studio .ekwa-bag-modal-backdrop {
+    backdrop-filter: none;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+        "header"
+        "media"
+        "desc"
+        "thumbs"
+        "footer";
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    background: transparent;
+    border-radius: 0;
+    color: var(--ekwa-stage-fg);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-body {
+    display: contents;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-header {
+    grid-area: header;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 0;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-breadcrumb {
+    margin-bottom: 2px;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-title {
+    font-size: 1.15rem;
+    color: var(--ekwa-stage-fg);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-close {
+    background: var(--ekwa-stage-faint);
+    color: var(--ekwa-stage-fg);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-close:hover {
+    background: var(--ekwa-stage-hover-bg);
+    color: var(--ekwa-stage-hover-fg);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-images {
+    grid-area: media;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0 88px;
+    overflow: hidden;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-img-box {
+    border-radius: 4px;
+}
+
+/* The dialog text is light on the dark stages; the white Before tag needs
+   dark text back */
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-img-box:not(.after) .ekwa-bag-modal-img-tag {
+    color: var(--ekwa-text);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-desc {
+    grid-area: desc;
+    width: 100%;
+    max-width: 760px;
+    max-height: 76px;
+    margin: 12px auto 0;
+    padding: 0 24px;
+    background: transparent;
+    border-radius: 0;
+    text-align: center;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-desc p {
+    color: var(--ekwa-stage-soft);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-thumbs-section {
+    grid-area: thumbs;
+    margin: 0;
+    padding: 14px 24px 0;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-thumbs-label {
+    text-align: center;
+    color: var(--ekwa-stage-soft);
+}
+
+/* Auto margins centre the strip without clipping it once it overflows */
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-thumb:first-child {
+    margin-left: auto;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-thumb:last-child {
+    margin-right: auto;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-thumb {
+    background: var(--ekwa-stage-faint);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-thumb:hover {
+    border-color: var(--ekwa-stage-line);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-thumb.active {
+    border-color: var(--ekwa-accent);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-footer {
+    grid-area: footer;
+    justify-content: center;
+    padding: 12px 24px 18px;
+    background: transparent;
+    border-top: 0;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-counter {
+    color: var(--ekwa-stage-soft);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-counter strong {
+    color: var(--ekwa-stage-fg);
+}
+
+/* Prev/Next become round arrows pinned to the screen edges. The button
+   text stays in the markup (font-size: 0) as the accessible name. */
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-nav-btn {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    background: var(--ekwa-stage-faint);
+    border: 1px solid var(--ekwa-stage-line);
+    border-radius: 50%;
+    color: var(--ekwa-stage-fg);
+    font-size: 0;
+    transform: translateY(-50%);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-prev::before,
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-next::after {
+    width: 12px;
+    height: 12px;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-prev {
+    left: 20px;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-next {
+    right: 20px;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-nav-btn:hover:not(:disabled) {
+    background: var(--ekwa-stage-hover-bg);
+    border-color: var(--ekwa-stage-hover-bg);
+    color: var(--ekwa-stage-hover-fg);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-nav-btn:disabled {
+    opacity: 0.25;
+}
+
+/* Studio: soft shadow lifts the photo off the light background */
+.ekwa-bag-modal.ekwa-bag-modal-layout-studio .ekwa-bag-modal-img-box {
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.14);
+}
+
+/* Framed: a white print border round the photo, the caption underneath and
+   the close button pinned to the corner of the screen. */
+.ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-content {
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas:
+        "media"
+        "header"
+        "desc"
+        "thumbs"
+        "footer";
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-images {
+    padding: 64px 88px 0;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-img-box {
+    padding: 7px;
+    background: #fff;
+    border-radius: 2px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-img-box img {
+    border-radius: 0;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-header {
+    justify-content: center;
+    padding: 18px 24px 0;
+    text-align: center;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-header-info {
+    flex: 0 1 auto;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    z-index: 3;
+}
+
+.ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-desc {
+    margin-top: 6px;
+}
+
+@media (max-width: 600px) {
+    .ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-header {
+        padding: 12px 16px;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-images {
+        padding: 0 12px;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-layout-framed .ekwa-bag-modal-images {
+        padding: 60px 12px 0;
+    }
+
+    /* Arrows sit over the photo on phones, so they get a darker chip */
+    .ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-nav-btn {
+        width: 42px;
+        height: 42px;
+        background: rgba(0, 0, 0, 0.5);
+        border-color: rgba(255, 255, 255, 0.25);
+        color: #fff;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-prev {
+        left: 10px;
+    }
+
+    .ekwa-bag-modal.ekwa-bag-modal-stage .ekwa-bag-modal-next {
+        right: 10px;
+    }
+}

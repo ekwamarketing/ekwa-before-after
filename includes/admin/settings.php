@@ -27,6 +27,7 @@ if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_set
         // Gallery Settings
         'card_design'         => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_card_design'] ?? '', EKWA_Before_After_Gallery::get_card_designs(), 'stacked'),
         'filter_style'        => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_filter_style'] ?? '', EKWA_Before_After_Gallery::get_filter_styles(), 'tags'),
+        'modal_layout'        => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_modal_layout'] ?? '', EKWA_Before_After_Gallery::get_modal_layouts(), 'classic'),
         'cards_per_row'       => min(6, max(1, absint($_POST['ekwa_bag_cards_per_row'] ?? 3))),
         'pair_as_one_image'   => isset($_POST['ekwa_bag_pair_as_one_image']) ? 1 : 0,
         'combined_layout'     => EKWA_Before_After_Gallery::sanitize_choice($_POST['ekwa_bag_combined_layout'] ?? '', EKWA_Before_After_Gallery::get_combined_layouts(), 'auto'),
@@ -89,6 +90,7 @@ $defaults = array(
     // Gallery Defaults
     'card_design'         => 'stacked',
     'filter_style'        => 'tags',
+    'modal_layout'        => 'classic',
     'cards_per_row'       => 3,
     'pair_as_one_image'   => 0,
     'combined_layout'     => 'auto',
@@ -367,6 +369,60 @@ if ($settings['watermark_enabled']) {
                             <label class="ekwa-bag-design-option" data-filter="<?php echo esc_attr($key); ?>">
                                 <input type="radio" name="ekwa_bag_filter_style" value="<?php echo esc_attr($key); ?>" <?php checked($settings['filter_style'], $key); ?>>
                                 <span class="ekwa-bag-design-preview ekwa-bag-fp-<?php echo esc_attr($key); ?>" aria-hidden="true"><i></i><i></i><i></i></span>
+                                <span class="ekwa-bag-design-name">
+                                    <?php echo esc_html($option['name']); ?>
+                                    <?php if (!empty($option['badge'])) : ?><em class="ekwa-bag-design-badge"><?php echo esc_html($option['badge']); ?></em><?php endif; ?>
+                                </span>
+                                <span class="ekwa-bag-design-desc"><?php echo esc_html($option['desc']); ?></span>
+                                <span class="ekwa-bag-design-check dashicons dashicons-yes"></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+
+                <?php
+                $modal_layout_options = array(
+                    'classic' => array(
+                        'name' => __('Classic', 'ekwa-before-after-gallery'),
+                        'desc' => __('Header, image, description and footer in one column', 'ekwa-before-after-gallery'),
+                    ),
+                    'split' => array(
+                        'name' => __('Split Panel', 'ekwa-before-after-gallery'),
+                        'desc' => __('Image fills the left, details and navigation on the right', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'immersive' => array(
+                        'name' => __('Immersive', 'ekwa-before-after-gallery'),
+                        'desc' => __('Full screen: photo on a dark stage, details panel on the right', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'lightbox' => array(
+                        'name' => __('Full-Screen Lightbox', 'ekwa-before-after-gallery'),
+                        'desc' => __('Edge-to-edge image on a dark screen, arrows at the sides', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'studio' => array(
+                        'name' => __('Studio', 'ekwa-before-after-gallery'),
+                        'desc' => __('Full-screen lightbox on your light background colour', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                    'framed' => array(
+                        'name' => __('Framed', 'ekwa-before-after-gallery'),
+                        'desc' => __('Photo in a white print border, caption underneath', 'ekwa-before-after-gallery'),
+                        'badge' => __('New', 'ekwa-before-after-gallery'),
+                    ),
+                );
+                ?>
+                <div class="ekwa-bag-settings-row ekwa-bag-settings-row-stack">
+                    <label><?php esc_html_e('Case Popup Layout', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <span class="description" style="margin-top:0;margin-bottom:14px;"><?php esc_html_e('How a case opens when a visitor clicks a card. Every layout except Classic gives the photo most of the screen. On phones, Split Panel and Immersive fall back to the Classic stack.', 'ekwa-before-after-gallery'); ?></span>
+                        <div class="ekwa-bag-design-grid ekwa-bag-design-grid-filters">
+                            <?php foreach ($modal_layout_options as $key => $option) : ?>
+                            <label class="ekwa-bag-design-option" data-modal-layout="<?php echo esc_attr($key); ?>">
+                                <input type="radio" name="ekwa_bag_modal_layout" value="<?php echo esc_attr($key); ?>" <?php checked($settings['modal_layout'], $key); ?>>
+                                <span class="ekwa-bag-design-preview ekwa-bag-mp-<?php echo esc_attr($key); ?>" aria-hidden="true"><i></i><i></i><i></i></span>
                                 <span class="ekwa-bag-design-name">
                                     <?php echo esc_html($option['name']); ?>
                                     <?php if (!empty($option['badge'])) : ?><em class="ekwa-bag-design-badge"><?php echo esc_html($option['badge']); ?></em><?php endif; ?>

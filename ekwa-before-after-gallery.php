@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.4.0
+ * Version: 1.5.0
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -31,7 +31,7 @@ $myUpdateChecker->setBranch('main');
 
 
 //  plugin constants
-define('EKWA_BAG_VERSION', '1.4.0');
+define('EKWA_BAG_VERSION', '1.5.0');
 define('EKWA_BAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('EKWA_BAG_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -561,6 +561,7 @@ class EKWA_Before_After_Gallery {
             'columns'     => '',      // Override "cards per row" from settings
             'design'      => '',      // Override card design from settings
             'filter'      => '',      // Override category filter style from settings
+            'modal'       => '',      // Override case popup layout from settings
             'show_filter' => 'yes',
         ), $atts, 'ekwa_gallery');
 
@@ -584,6 +585,11 @@ class EKWA_Before_After_Gallery {
             self::get_filter_styles(),
             'tags'
         );
+        $modal_layout = self::sanitize_choice(
+            $atts['modal'] !== '' ? $atts['modal'] : ($settings['modal_layout'] ?? ''),
+            self::get_modal_layouts(),
+            'classic'
+        );
         $show_labels = isset($settings['show_before_after_labels']) ? $settings['show_before_after_labels'] : 1;
         $show_case_title = isset($settings['show_case_title']) ? $settings['show_case_title'] : 1;
         $show_card_description = isset($settings['show_card_description']) ? $settings['show_card_description'] : 1;
@@ -606,6 +612,7 @@ class EKWA_Before_After_Gallery {
             'categories'        => $categories,
             'cardDesign'        => $card_design,
             'filterStyle'       => $filter_style,
+            'modalLayout'       => $modal_layout,
             'showLabels'        => $show_labels,
             'showCaseTitle'     => $show_case_title,
             'showCardDescription' => $show_card_description,
@@ -639,6 +646,13 @@ class EKWA_Before_After_Gallery {
      */
     public static function get_filter_styles() {
         return array('tags', 'dropdown', 'tabs', 'sidebar');
+    }
+
+    /**
+     * Available case popup (modal) layouts
+     */
+    public static function get_modal_layouts() {
+        return array('classic', 'split', 'immersive', 'lightbox', 'studio', 'framed');
     }
 
     /**
@@ -1438,6 +1452,7 @@ class EKWA_Before_After_Gallery {
         $choice_keys = array(
             'card_design'         => self::get_card_designs(),
             'filter_style'        => self::get_filter_styles(),
+            'modal_layout'        => self::get_modal_layouts(),
             'mobile_filter_style' => array('dropdown', 'scroll', 'compact', 'wrap'),
             'label_position'      => array('top-left', 'top-right', 'bottom-left', 'bottom-right', 'above', 'below'),
             'combined_layout'     => self::get_combined_layouts(),

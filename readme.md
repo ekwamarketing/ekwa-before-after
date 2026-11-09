@@ -61,6 +61,7 @@ Displays all cases in a filterable grid.
 | `columns` | *(from settings)* | Number of columns in the grid (1–6). Overrides the Cards Per Row setting for this gallery only. |
 | `design` | *(from settings)* | Card design for this gallery only: `stacked`, `side-by-side`, `slider`, `diagonal`, `spotlight`, `polaroid`, `overlay`, `minimal`, `masonry`. |
 | `filter` | *(from settings)* | Category filter style for this gallery only: `tags`, `dropdown`, `tabs`, `sidebar`. |
+| `modal` | *(from settings)* | Case popup layout for this gallery only: `classic`, `split` (image left, details right), `immersive` (full-screen split), `lightbox` (full-screen dark), `studio` (full-screen light), `framed` (white-bordered photo on a dark screen). |
 | `show_filter` | `yes` | Show or hide the category filter (`yes` / `no`). |
 
 Multiple `[ekwa_gallery]` shortcodes can be placed on the same page — each keeps its own
