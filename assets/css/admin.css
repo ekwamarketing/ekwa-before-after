@@ -2582,3 +2582,112 @@
     background: rgba(255, 255, 255, 0.7);
     border-radius: 2px;
 }
+
+/* --- Plugin Updates: GitHub token status ------------------------------ */
+.ekwa-bag-token-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 10px;
+    color: #646970;
+}
+
+.ekwa-bag-token-status-ok {
+    color: #1e7e34;
+}
+
+/* --- All Cases list: image column ------------------------------------- */
+.wp-list-table .column-ekwa_bag_thumb {
+    width: 112px;
+}
+
+.ekwa-bag-list-thumb {
+    position: relative;
+    display: flex;
+    gap: 2px;
+    width: 104px;
+    height: 64px;
+    overflow: hidden;
+    background: #f0f0f1;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+}
+
+.ekwa-bag-list-thumb .ekwa-bag-list-thumb-img {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* A before/after pair: two halves, cropped to fill */
+.ekwa-bag-list-thumb.is-pair .ekwa-bag-list-thumb-img {
+    object-fit: cover;
+}
+
+.ekwa-bag-list-thumb-empty {
+    margin: auto;
+    width: 28px;
+    height: 28px;
+    font-size: 28px;
+    color: #a7aaad;
+}
+
+.ekwa-bag-list-thumb-count,
+.ekwa-bag-list-thumb-video {
+    position: absolute;
+    bottom: 3px;
+    padding: 1px 5px;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 3px;
+    color: #fff;
+    font-size: 11px;
+    line-height: 16px;
+}
+
+.ekwa-bag-list-thumb-count {
+    right: 3px;
+}
+
+.ekwa-bag-list-thumb-video {
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    font-size: 14px;
+}
+
+@media screen and (max-width: 782px) {
+    .wp-list-table .column-ekwa_bag_thumb {
+        display: none;
+    }
+}
+
+/* --- Case Video meta box ----------------------------------------------- */
+.ekwa-bag-video-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ekwa-bag-video-input-row input[type="url"] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ekwa-bag-video-status:empty {
+    display: none;
+}
+
+.ekwa-bag-video-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    color: #1e7e34;
+}
+
+.ekwa-bag-video-status.is-unknown {
+    color: #b32d2e;
+}

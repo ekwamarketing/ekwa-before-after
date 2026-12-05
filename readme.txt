@@ -3,7 +3,7 @@ Contributors: ekwa
 Tags: before after, gallery, dental, medical, transformations, portfolio
 Requires at least: 5.0
 Tested up to: 6.8
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -87,6 +87,13 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 
 == Changelog ==
 
+= 1.6.0 =
+* New Case Video box on the case editor: paste a YouTube or Vimeo link, or pick an MP4 (or WebM/MOV) from the Media Library
+* Cases with a video get a "Watch video" button under the description in the gallery and carousel popups; the video plays full screen over the popup and stops when it is closed
+* All Cases list now shows each case's first image (both halves of a before/after pair) so cases can be recognised at a glance, with a badge for extra image sets and for cases that have a video
+* Fixed: titles, descriptions and category names showed HTML entity codes such as "&#038;", "&amp;" and "&#8211;" instead of "&" and "–"
+* Fixed: the carousel printed case titles, descriptions and image alt text without escaping them
+
 = 1.5.0 =
 * New Case Popup Layout setting (Gallery tab) with six designs: Classic, Split Panel, Immersive, Full-Screen Lightbox, Studio and Framed
 * Split Panel puts the photo in its own full-height column with the title, description, views and navigation in a side panel
@@ -132,6 +139,9 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+Fixes "&amp;"-style codes showing in case titles, descriptions and category names, adds an optional video per case, and shows case thumbnails in the All Cases list.
 
 = 1.5.0 =
 Adds a Case Popup Layout setting with five new popup designs that give the photo far more of the screen. Existing galleries keep the Classic popup until you choose another.

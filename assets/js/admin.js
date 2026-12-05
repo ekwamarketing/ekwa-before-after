@@ -194,6 +194,88 @@
         }
     }
 
+    // Case video: YouTube / Vimeo link or a video from the media library
+    class EKWACaseVideo {
+        constructor() {
+            this.$field = $('.ekwa-bag-video-field');
+            if (!this.$field.length) return;
+
+            this.$input = this.$field.find('#ekwa_bag_video_url');
+            this.$status = this.$field.find('.ekwa-bag-video-status');
+            this.frame = null;
+
+            this.bindEvents();
+            this.updateStatus();
+        }
+
+        bindEvents() {
+            const self = this;
+
+            this.$field.on('click', '.ekwa-bag-video-select', function(e) {
+                e.preventDefault();
+                self.openFrame();
+            });
+
+            this.$field.on('click', '.ekwa-bag-video-clear', function(e) {
+                e.preventDefault();
+                self.$input.val('').trigger('input').focus();
+            });
+
+            this.$input.on('input change', function() {
+                self.updateStatus();
+            });
+        }
+
+        // Mirrors EKWA_Before_After_Gallery::parse_video_url()
+        detect(url) {
+            url = String(url || '').trim();
+            if (!url) return '';
+            if (/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)[A-Za-z0-9_-]{11}/i.test(url)) return 'youtube';
+            if (/vimeo\.com\/(?:[^?#]*?\/)?\d+(?:\/[0-9a-f]{6,})?(?=[\/?#]|$)/i.test(url)) return 'vimeo';
+            if (/^https?:\/\/[^?#]+\.(mp4|m4v|webm|ogv|mov)(?:[?#]|$)/i.test(url)) return 'file';
+            return 'unknown';
+        }
+
+        updateStatus() {
+            const type = this.detect(this.$input.val());
+            const strings = ekwaBagAdmin.strings || {};
+            const text = {
+                youtube: strings.videoYoutube,
+                vimeo: strings.videoVimeo,
+                file: strings.videoFile,
+                unknown: strings.videoUnknown
+            }[type] || '';
+
+            this.$status.empty().toggleClass('is-unknown', type === 'unknown');
+
+            if (text) {
+                $('<span>').addClass('dashicons ' + (type === 'unknown' ? 'dashicons-warning' : 'dashicons-yes-alt'))
+                    .attr('aria-hidden', 'true').appendTo(this.$status);
+                $('<span>').text(text).appendTo(this.$status);
+            }
+        }
+
+        openFrame() {
+            const self = this;
+
+            if (!this.frame) {
+                this.frame = wp.media({
+                    title: ekwaBagAdmin.strings.selectVideo,
+                    button: { text: ekwaBagAdmin.strings.useVideo },
+                    multiple: false,
+                    library: { type: 'video' }
+                });
+
+                this.frame.on('select', function() {
+                    const attachment = self.frame.state().get('selection').first().toJSON();
+                    self.$input.val(attachment.url).trigger('input');
+                });
+            }
+
+            this.frame.open();
+        }
+    }
+
     // Copy Shortcode
     class EKWACopyShortcode {
         constructor() {
@@ -630,6 +712,55 @@
             const self = this;
             
             // Test watermark configuration
+            // GitHub token: report the API quota for the typed or active token
+            $('#ekwa-bag-test-github-token').on('click', function() {
+                const $btn = $(this);
+                const $result = $('#ekwa-bag-github-test-result');
+                const say = function(cls, text) {
+                    $result.empty().append($('<p>').addClass(cls).text(text)).show();
+                };
+
+                $btn.prop('disabled', true);
+                say('', 'Checking with GitHub...');
+
+                $.ajax({
+                    url: ekwaBagAdmin.ajaxUrl,
+                    type: 'POST',
+                    data: {
+                        action: 'ekwa_bag_test_github_token',
+                        nonce: ekwaBagAdmin.nonce,
+                        token: $('#ekwa_bag_github_token').val() || ''
+                    },
+                    success: function(response) {
+                        if (!response.success) {
+                            say('error', (response.data && response.data.message) || 'Unknown error');
+                            return;
+                        }
+
+                        const d = response.data;
+                        const quota = d.remaining + ' of ' + d.limit + ' requests left this hour' +
+                            (d.resetIn ? ' (resets in ' + d.resetIn + ')' : '') + '.';
+
+                        if (!d.authenticated) {
+                            say(d.remaining > 0 ? 'warning' : 'error',
+                                'No token - anonymous limit for this server: ' + quota +
+                                (d.remaining > 0 ? '' : ' Update checks will fail with HTTP 403 until it resets. Add a token to fix this.'));
+                            return;
+                        }
+
+                        const which = { typed: 'The token typed above', constant: 'The wp-config.php token', saved: 'The saved token' }[d.source] || 'The token';
+                        say('success', which + ' works: ' + quota +
+                            (d.source === 'typed' ? ' Click Save Settings to keep it.' : ''));
+                    },
+                    error: function() {
+                        say('error', 'Request failed.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false);
+                    }
+                });
+            });
+
             $('#ekwa-bag-test-watermark').on('click', function() {
                 const $result = $('#ekwa-bag-test-result');
                 $result.html('<p>Testing...</p>').show();
@@ -852,6 +983,7 @@
     // Initialize
     $(document).ready(function() {
         new EKWAImageSetsManager();
+        new EKWACaseVideo();
         new EKWACopyShortcode();
         new EKWAShortcodeBuilder();
         new EKWASettings();

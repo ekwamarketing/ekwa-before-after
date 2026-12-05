@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.5.0
+ * Version: 1.6.0
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -28,10 +28,29 @@ $myUpdateChecker = PucFactory::buildUpdateChecker(
 
 $myUpdateChecker->setBranch('main');
 
+// Read the version straight from the main branch. On "main" the checker would
+// otherwise ask for the latest release and the newest tag first - this repo
+// has neither, so both calls fail and still count against GitHub's rate
+// limit. Remove this filter if versions are ever published as releases.
+add_filter($myUpdateChecker->getUniqueName('vcs_update_detection_strategies'), function ($strategies) {
+	return isset($strategies['branch']) ? array('branch' => $strategies['branch']) : $strategies;
+});
+
+// GitHub allows 60 anonymous API calls an hour per server IP, shared by every
+// site on that server. A personal access token raises it to 5,000. The
+// EKWA_BAG_GITHUB_TOKEN constant in wp-config.php wins over the token saved
+// under BA Gallery > Settings > Tools.
+$ekwa_bag_github_token = defined('EKWA_BAG_GITHUB_TOKEN') ? EKWA_BAG_GITHUB_TOKEN : get_option('ekwa_bag_github_token', '');
+if (is_string($ekwa_bag_github_token) && trim($ekwa_bag_github_token) !== '') {
+	$myUpdateChecker->setAuthentication(trim($ekwa_bag_github_token));
+}
+unset($ekwa_bag_github_token);
+
+$GLOBALS['ekwa_bag_update_checker'] = $myUpdateChecker;
 
 
 //  plugin constants
-define('EKWA_BAG_VERSION', '1.5.0');
+define('EKWA_BAG_VERSION', '1.6.0');
 define('EKWA_BAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('EKWA_BAG_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -97,6 +116,10 @@ class EKWA_Before_After_Gallery {
         // Media library watermark status
         add_filter('manage_media_columns', array($this, 'add_watermark_column'));
         add_action('manage_media_custom_column', array($this, 'show_watermark_column'), 10, 2);
+
+        // All Cases list: thumbnail of each case's first image set
+        add_filter('manage_ekwa_bag_case_posts_columns', array($this, 'add_case_thumb_column'));
+        add_action('manage_ekwa_bag_case_posts_custom_column', array($this, 'render_case_thumb_column'), 10, 2);
         
         // Frontend hooks
         add_action('wp_enqueue_scripts', array($this, 'frontend_enqueue_scripts'));
@@ -110,6 +133,7 @@ class EKWA_Before_After_Gallery {
         add_action('wp_ajax_ekwa_bag_bulk_watermark', array($this, 'ajax_bulk_watermark'));
         add_action('wp_ajax_ekwa_bag_remove_watermarks', array($this, 'ajax_remove_watermarks'));
         add_action('wp_ajax_ekwa_bag_export_settings', array($this, 'ajax_export_settings'));
+        add_action('wp_ajax_ekwa_bag_test_github_token', array($this, 'ajax_test_github_token'));
         add_action('wp_ajax_ekwa_bag_import_settings', array($this, 'ajax_import_settings'));
         add_action('wp_ajax_ekwa_bag_test_watermark', array($this, 'ajax_test_watermark'));
         add_action('wp_ajax_ekwa_bag_clear_and_reapply', array($this, 'ajax_clear_and_reapply'));
@@ -343,6 +367,12 @@ class EKWA_Before_After_Gallery {
                     'selectImage' => __('Select Image', 'ekwa-before-after-gallery'),
                     'useImage'    => __('Use This Image', 'ekwa-before-after-gallery'),
                     'removeSet'   => __('Remove this image set?', 'ekwa-before-after-gallery'),
+                    'selectVideo' => __('Select Video', 'ekwa-before-after-gallery'),
+                    'useVideo'    => __('Use This Video', 'ekwa-before-after-gallery'),
+                    'videoYoutube' => __('YouTube video - plays in the case popup.', 'ekwa-before-after-gallery'),
+                    'videoVimeo'  => __('Vimeo video - plays in the case popup.', 'ekwa-before-after-gallery'),
+                    'videoFile'   => __('Video file - plays in the case popup.', 'ekwa-before-after-gallery'),
+                    'videoUnknown' => __('Not a YouTube, Vimeo or video file link (.mp4, .webm, .mov) - no video will be shown.', 'ekwa-before-after-gallery'),
                 )
             ));
 
@@ -920,8 +950,8 @@ class EKWA_Before_After_Gallery {
                                     $sets[] = array(
                                         'before' => $image_url,
                                         'after'  => $image_url,
-                                        'beforeAlt' => $image_alt ?: get_the_title($single_id),
-                                        'afterAlt' => $image_alt ?: get_the_title($single_id),
+                                        'beforeAlt' => self::plain_text($image_alt ?: get_the_title($single_id)),
+                                        'afterAlt' => self::plain_text($image_alt ?: get_the_title($single_id)),
                                         'beforeWidth' => $image_width,
                                         'beforeHeight' => $image_height,
                                         'afterWidth' => $image_width,
@@ -979,8 +1009,8 @@ class EKWA_Before_After_Gallery {
                                 $sets[] = array(
                                     'before' => $before_url,
                                     'after'  => $after_url,
-                                    'beforeAlt' => $before_alt ?: get_the_title($before_id),
-                                    'afterAlt' => $after_alt ?: get_the_title($after_id),
+                                    'beforeAlt' => self::plain_text($before_alt ?: get_the_title($before_id)),
+                                    'afterAlt' => self::plain_text($after_alt ?: get_the_title($after_id)),
                                     'beforeWidth' => $before_width,
                                     'beforeHeight' => $before_height,
                                     'afterWidth' => $after_width,
@@ -996,11 +1026,12 @@ class EKWA_Before_After_Gallery {
                 if (!empty($sets)) {
                     $cases[] = array(
                         'id'      => $post_id,
-                        'title'   => get_the_title(),
+                        'title'   => self::plain_text(get_the_title()),
                         'mainCat' => $mainCat ?: 'uncategorized',
                         'subCat'  => $subCat,
-                        'desc'    => wp_strip_all_tags(get_the_content()),
+                        'desc'    => self::plain_text(get_the_content()),
                         'sets'    => $sets,
+                        'video'   => self::parse_video_url(get_post_meta($post_id, '_ekwa_bag_video_url', true)),
                     );
                 }
             }
@@ -1010,6 +1041,70 @@ class EKWA_Before_After_Gallery {
         return $cases;
     }
     
+    /**
+     * Plain text for the front-end JSON.
+     *
+     * Titles come out of get_the_title() texturized (& -> &#038;, - -> &#8211;)
+     * and post content and term names are stored with &amp;. The scripts escape
+     * every value they print, so anything still encoded here shows up on the
+     * page as a literal entity code. Tags are stripped before and after
+     * decoding so an encoded "&lt;b&gt;" cannot come back as markup either.
+     */
+    public static function plain_text($value) {
+        $value = html_entity_decode(wp_strip_all_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return wp_strip_all_tags($value);
+    }
+
+    /**
+     * Turn a case's video link into something the popup can play.
+     *
+     * Accepts YouTube links (watch, youtu.be, shorts, live, embed), Vimeo
+     * links (including unlisted ones with a privacy hash) and direct links to
+     * a video file such as an MP4 from the media library. Returns null for
+     * anything else, so an unrecognised link simply shows no video.
+     *
+     * @return array|null { type: youtube|vimeo|file, src: string }
+     */
+    public static function parse_video_url($url) {
+        $url = trim((string) $url);
+
+        if ($url === '') {
+            return null;
+        }
+
+        if (preg_match('~(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})~i', $url, $m)) {
+            return array(
+                'type' => 'youtube',
+                'src'  => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?autoplay=1&rel=0&playsinline=1',
+            );
+        }
+
+        if (preg_match('~vimeo\.com/(?:[^?#]*?/)?(\d+)(?:/([0-9a-f]{6,}))?(?=[/?#]|$)~i', $url, $m)) {
+            $hash = isset($m[2]) ? $m[2] : '';
+            if ($hash === '' && preg_match('~[?&]h=([0-9a-f]+)~i', $url, $h)) {
+                $hash = $h[1];
+            }
+
+            return array(
+                'type' => 'vimeo',
+                'src'  => 'https://player.vimeo.com/video/' . $m[1] . '?autoplay=1&dnt=1' . ($hash !== '' ? '&h=' . $hash : ''),
+            );
+        }
+
+        $scheme = strtolower((string) wp_parse_url($url, PHP_URL_SCHEME));
+        $path   = (string) wp_parse_url($url, PHP_URL_PATH);
+
+        if (in_array($scheme, array('http', 'https'), true) && preg_match('~\.(mp4|m4v|webm|ogv|mov)$~i', $path)) {
+            return array(
+                'type' => 'file',
+                'src'  => esc_url_raw($url),
+            );
+        }
+
+        return null;
+    }
+
     /**
      * Get categories tree for frontend
      */
@@ -1040,13 +1135,13 @@ class EKWA_Before_After_Gallery {
                     foreach ($children as $child) {
                         $subCats[] = array(
                             'key'   => $child->slug,
-                            'label' => $child->name,
+                            'label' => self::plain_text($child->name),
                         );
                     }
                 }
                 
                 $tree[$parent->slug] = array(
-                    'label'   => $parent->name,
+                    'label'   => self::plain_text($parent->name),
                     'subCats' => $subCats,
                 );
             }
@@ -1067,6 +1162,36 @@ class EKWA_Before_After_Gallery {
             'normal',
             'high'
         );
+
+        add_meta_box(
+            'ekwa_bag_case_video',
+            __('Case Video', 'ekwa-before-after-gallery'),
+            array($this, 'render_video_meta_box'),
+            'ekwa_bag_case',
+            'normal',
+            'default'
+        );
+    }
+
+    /**
+     * Render the case video meta box
+     *
+     * The nonce printed by the image sets box covers this field too.
+     */
+    public function render_video_meta_box($post) {
+        $video_url = (string) get_post_meta($post->ID, '_ekwa_bag_video_url', true);
+        ?>
+        <div class="ekwa-bag-video-field">
+            <label for="ekwa_bag_video_url" class="screen-reader-text"><?php esc_html_e('Video link', 'ekwa-before-after-gallery'); ?></label>
+            <div class="ekwa-bag-video-input-row">
+                <input type="url" name="ekwa_bag_video_url" id="ekwa_bag_video_url" class="large-text" value="<?php echo esc_attr($video_url); ?>" placeholder="https://www.youtube.com/watch?v=..." spellcheck="false">
+                <button type="button" class="button ekwa-bag-video-select"><?php esc_html_e('Media Library', 'ekwa-before-after-gallery'); ?></button>
+                <button type="button" class="button-link ekwa-bag-video-clear"><?php esc_html_e('Clear', 'ekwa-before-after-gallery'); ?></button>
+            </div>
+            <p class="ekwa-bag-video-status" aria-live="polite"></p>
+            <p class="description"><?php esc_html_e('Paste a YouTube or Vimeo link, or pick an MP4 from the Media Library. The case popup then shows a "Watch video" button under the description.', 'ekwa-before-after-gallery'); ?></p>
+        </div>
+        <?php
     }
     
     /**
@@ -1128,6 +1253,17 @@ class EKWA_Before_After_Gallery {
                 update_post_meta($post_id, '_ekwa_bag_combined_layout', $layout);
             } else {
                 delete_post_meta($post_id, '_ekwa_bag_combined_layout');
+            }
+        }
+
+        // Save the case video link
+        if (isset($_POST['ekwa_bag_video_url'])) {
+            $video_url = esc_url_raw(trim(wp_unslash($_POST['ekwa_bag_video_url'])));
+
+            if ($video_url !== '') {
+                update_post_meta($post_id, '_ekwa_bag_video_url', $video_url);
+            } else {
+                delete_post_meta($post_id, '_ekwa_bag_video_url');
             }
         }
 
@@ -1407,6 +1543,91 @@ class EKWA_Before_After_Gallery {
     }
     
     /**
+     * Token used for update checks: the wp-config.php constant, else the
+     * saved option. Empty string when neither is set.
+     */
+    public static function get_github_token() {
+        if (defined('EKWA_BAG_GITHUB_TOKEN')) {
+            return trim((string) EKWA_BAG_GITHUB_TOKEN);
+        }
+        return trim((string) get_option('ekwa_bag_github_token', ''));
+    }
+
+    /**
+     * Shape of a GitHub personal access token (classic "ghp_..." or
+     * fine-grained "github_pat_..."), used to catch paste mistakes.
+     */
+    public static function is_github_token_format($token) {
+        return (bool) preg_match('/^[A-Za-z0-9_]{20,255}$/', (string) $token);
+    }
+
+    /**
+     * AJAX: report GitHub API quota for a token (the one typed into the
+     * field, else the active one) or for this server's anonymous calls.
+     * The /rate_limit endpoint itself does not use up any quota.
+     */
+    public function ajax_test_github_token() {
+        check_ajax_referer('ekwa_bag_admin_nonce', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(array('message' => __('Permission denied.', 'ekwa-before-after-gallery')));
+        }
+
+        $typed = isset($_POST['token']) ? trim(sanitize_text_field(wp_unslash($_POST['token']))) : '';
+        $token = $typed !== '' ? $typed : self::get_github_token();
+
+        if ($token !== '' && !self::is_github_token_format($token)) {
+            wp_send_json_error(array('message' => __('That does not look like a GitHub token. Tokens start with "ghp_" or "github_pat_" and contain only letters, numbers and underscores.', 'ekwa-before-after-gallery')));
+        }
+
+        $headers = array(
+            'Accept'     => 'application/vnd.github+json',
+            'User-Agent' => 'EKWA-Before-After-Gallery/' . EKWA_BAG_VERSION,
+        );
+        if ($token !== '') {
+            $headers['Authorization'] = 'Bearer ' . $token;
+        }
+
+        $response = wp_remote_get('https://api.github.com/rate_limit', array(
+            'timeout' => 15,
+            'headers' => $headers,
+        ));
+
+        if (is_wp_error($response)) {
+            wp_send_json_error(array(
+                /* translators: %s: error message */
+                'message' => sprintf(__('Could not reach GitHub: %s', 'ekwa-before-after-gallery'), $response->get_error_message()),
+            ));
+        }
+
+        $code = (int) wp_remote_retrieve_response_code($response);
+
+        if ($code === 401) {
+            wp_send_json_error(array('message' => __('GitHub rejected this token (401). It may be mistyped, expired or revoked.', 'ekwa-before-after-gallery')));
+        }
+
+        $body = json_decode(wp_remote_retrieve_body($response), true);
+        $core = isset($body['resources']['core']) ? $body['resources']['core'] : null;
+
+        if ($code !== 200 || !is_array($core)) {
+            wp_send_json_error(array(
+                /* translators: %d: HTTP status code */
+                'message' => sprintf(__('GitHub answered with HTTP %d.', 'ekwa-before-after-gallery'), $code),
+            ));
+        }
+
+        $reset = isset($core['reset']) ? (int) $core['reset'] : 0;
+
+        wp_send_json_success(array(
+            'authenticated' => $token !== '',
+            'source'        => $typed !== '' ? 'typed' : (defined('EKWA_BAG_GITHUB_TOKEN') ? 'constant' : ($token !== '' ? 'saved' : 'none')),
+            'limit'         => (int) ($core['limit'] ?? 0),
+            'remaining'     => (int) ($core['remaining'] ?? 0),
+            'resetIn'       => $reset ? human_time_diff(time(), $reset) : '',
+        ));
+    }
+
+    /**
      * AJAX handler for exporting settings
      */
     public function ajax_export_settings() {
@@ -1563,6 +1784,82 @@ class EKWA_Before_After_Gallery {
         wp_send_json_success($results);
     }
     
+    /**
+     * All Cases list: add an image column right after the checkbox
+     */
+    public function add_case_thumb_column($columns) {
+        $new = array();
+
+        foreach ($columns as $key => $label) {
+            $new[$key] = $label;
+            if ($key === 'cb') {
+                $new['ekwa_bag_thumb'] = __('Image', 'ekwa-before-after-gallery');
+            }
+        }
+
+        if (!isset($new['ekwa_bag_thumb'])) {
+            $new = array('ekwa_bag_thumb' => __('Image', 'ekwa-before-after-gallery')) + $new;
+        }
+
+        return $new;
+    }
+
+    /**
+     * All Cases list: the case's first image set, so a case can be found by
+     * its photo. A before/after pair shows both halves; a combined image
+     * shows as is. A badge counts any further sets.
+     */
+    public function render_case_thumb_column($column, $post_id) {
+        if ($column !== 'ekwa_bag_thumb') {
+            return;
+        }
+
+        $sets  = get_post_meta($post_id, '_ekwa_bag_image_sets', true);
+        $sets  = is_array($sets) ? array_values(array_filter($sets, 'is_array')) : array();
+        $first = $sets ? $sets[0] : array();
+        $ids   = array();
+
+        if (!empty($first['single_image'])) {
+            $ids[] = absint($first['single_image']);
+        } else {
+            foreach (array('before', 'after') as $which) {
+                if (!empty($first[$which])) {
+                    $ids[] = absint($first[$which]);
+                }
+            }
+        }
+
+        $images = '';
+        foreach ($ids as $id) {
+            $images .= wp_get_attachment_image($id, 'medium', false, array(
+                'class'   => 'ekwa-bag-list-thumb-img',
+                'alt'     => '',
+                'loading' => 'lazy',
+            ));
+        }
+
+        $classes = 'ekwa-bag-list-thumb' . (count($ids) > 1 ? ' is-pair' : '');
+        $link    = get_edit_post_link($post_id);
+
+        printf('<a href="%s" class="%s" aria-hidden="true" tabindex="-1">', esc_url($link ? $link : '#'), esc_attr($classes));
+
+        if ($images !== '') {
+            echo $images; // phpcs:ignore WordPress.Security.EscapeOutput -- wp_get_attachment_image() output
+        } else {
+            echo '<span class="ekwa-bag-list-thumb-empty dashicons dashicons-format-image"></span>';
+        }
+
+        if (count($sets) > 1) {
+            echo '<span class="ekwa-bag-list-thumb-count">+' . absint(count($sets) - 1) . '</span>';
+        }
+
+        if (self::parse_video_url(get_post_meta($post_id, '_ekwa_bag_video_url', true))) {
+            echo '<span class="ekwa-bag-list-thumb-video dashicons dashicons-video-alt3" title="' . esc_attr__('Has a video', 'ekwa-before-after-gallery') . '"></span>';
+        }
+
+        echo '</a>';
+    }
+
     /**
      * Add watermark column to media library
      */

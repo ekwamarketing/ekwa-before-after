@@ -38,6 +38,19 @@
         return esc(url);
     }
 
+    // Player markup for a case video ({type, src} from the server).
+    function videoPlayerHtml(video, title) {
+        if (!video || !video.src) {
+            return '';
+        }
+        if (video.type === 'file') {
+            return '<video src="' + escUrl(video.src) + '" controls autoplay playsinline preload="metadata"></video>';
+        }
+        return '<iframe src="' + escUrl(video.src) + '" title="' + esc(title || 'Case video') + '"' +
+            ' allow="autoplay; fullscreen; picture-in-picture; encrypted-media"' +
+            ' allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    }
+
     function truthy(value) {
         return !(value === 0 || value === '0' || value === false || value === undefined || value === null || value === '');
     }
@@ -126,6 +139,9 @@
             this.currentCaseIdx = 0;
             this.currentViewIdx = 0;
             this.lastFocused = null;
+            this.elVideoLayer = null;
+            this.elVideoFrame = null;
+            this.elVideoClose = null;
 
             this.cardDesign = CARD_CLASSES[this.data.cardDesign] ? this.data.cardDesign : 'stacked';
             this.filterStyle = FILTER_STYLES.indexOf(this.data.filterStyle) !== -1 ? this.data.filterStyle : 'tags';
@@ -291,6 +307,17 @@
 
             document.addEventListener('keydown', function(e) {
                 if (!self.isModalOpen()) {
+                    return;
+                }
+
+                // While the video plays, Escape only closes the video and the
+                // arrow keys belong to the player.
+                if (self.isVideoOpen()) {
+                    if (e.key === 'Escape') {
+                        self.closeVideo();
+                    } else if (e.key === 'Tab') {
+                        self.trapFocus(e, self.elVideoLayer);
+                    }
                     return;
                 }
 
@@ -805,6 +832,7 @@
             this.currentCase = this.filtered[found];
             this.currentViewIdx = 0;
             this.lastFocused = document.activeElement;
+            this.closeVideo(true);
 
             this.elModal.classList.add('active');
             this.elModal.setAttribute('aria-hidden', 'false');
@@ -822,6 +850,7 @@
                 return;
             }
 
+            this.closeVideo(true);
             this.elModal.classList.remove('active');
             this.elModal.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
@@ -832,12 +861,13 @@
             this.lastFocused = null;
         }
 
-        trapFocus(e) {
-            if (!this.elModalContent) {
+        trapFocus(e, container) {
+            container = container || this.elModalContent;
+            if (!container) {
                 return;
             }
 
-            var focusable = qsa(FOCUSABLE, this.elModalContent).filter(function(el) {
+            var focusable = qsa(FOCUSABLE, container).filter(function(el) {
                 return el.offsetParent !== null;
             });
 
@@ -895,12 +925,23 @@
 
             if (this.elModalDesc) {
                 var hasDesc = this.currentCase.desc && String(this.currentCase.desc).trim() !== '';
-                if (hasDesc) {
-                    this.elModalDesc.innerHTML = '<p>' + esc(this.currentCase.desc) + '</p>';
-                    this.elModalDesc.style.display = '';
-                } else {
-                    this.elModalDesc.innerHTML = '';
-                    this.elModalDesc.style.display = 'none';
+                var hasVideo = !!(this.currentCase.video && this.currentCase.video.src);
+                var descHtml = hasDesc ? '<p>' + esc(this.currentCase.desc) + '</p>' : '';
+
+                if (hasVideo) {
+                    descHtml += '<button type="button" class="ekwa-bag-video-btn">' +
+                        '<span class="ekwa-bag-video-btn-icon" aria-hidden="true"></span>Watch video</button>';
+                }
+
+                this.elModalDesc.innerHTML = descHtml;
+                this.elModalDesc.classList.toggle('ekwa-bag-has-video', hasVideo);
+                this.elModalDesc.style.display = (hasDesc || hasVideo) ? '' : 'none';
+
+                var videoBtn = qs('.ekwa-bag-video-btn', this.elModalDesc);
+                if (videoBtn) {
+                    videoBtn.addEventListener('click', function() {
+                        self.openVideo();
+                    });
                 }
             }
 
@@ -1210,12 +1251,85 @@
             });
         }
 
+        /* ----------------------------------------------------------
+         * Case video - plays in a layer over the whole popup, so it gets
+         * the full screen whatever the popup layout.
+         * -------------------------------------------------------- */
+        isVideoOpen() {
+            return !!this.elVideoLayer && this.elVideoLayer.classList.contains('active');
+        }
+
+        buildVideoLayer() {
+            var self = this;
+
+            if (this.elVideoLayer || !this.elModal) {
+                return;
+            }
+
+            var layer = document.createElement('div');
+            layer.className = 'ekwa-bag-video-layer';
+            layer.setAttribute('role', 'dialog');
+            layer.setAttribute('aria-modal', 'true');
+            layer.setAttribute('aria-label', 'Case video');
+            layer.innerHTML = '<div class="ekwa-bag-video-layer-backdrop"></div>' +
+                '<div class="ekwa-bag-video-layer-frame"></div>' +
+                '<button type="button" class="ekwa-bag-video-layer-close" aria-label="Close video"></button>';
+
+            this.elModal.appendChild(layer);
+            this.elVideoLayer = layer;
+            this.elVideoFrame = qs('.ekwa-bag-video-layer-frame', layer);
+            this.elVideoClose = qs('.ekwa-bag-video-layer-close', layer);
+
+            this.elVideoClose.addEventListener('click', function() {
+                self.closeVideo();
+            });
+            qs('.ekwa-bag-video-layer-backdrop', layer).addEventListener('click', function() {
+                self.closeVideo();
+            });
+        }
+
+        openVideo() {
+            var video = this.currentCase && this.currentCase.video;
+            if (!video || !video.src) {
+                return;
+            }
+
+            this.buildVideoLayer();
+            if (!this.elVideoLayer) {
+                return;
+            }
+
+            this.elVideoFrame.innerHTML = videoPlayerHtml(video, this.currentCase.title);
+            this.elVideoLayer.classList.add('active');
+            this.elVideoClose.focus();
+        }
+
+        // Emptying the frame is what stops the playback. silent: no focus
+        // hand-back, for when the popup itself is closing or changing case.
+        closeVideo(silent) {
+            if (!this.isVideoOpen()) {
+                return;
+            }
+
+            this.elVideoLayer.classList.remove('active');
+            this.elVideoFrame.innerHTML = '';
+
+            if (!silent) {
+                var btn = this.elModalDesc ? qs('.ekwa-bag-video-btn', this.elModalDesc) : null;
+                if (btn) {
+                    btn.focus();
+                }
+            }
+        }
+
         navCase(dir) {
             var next = this.currentCaseIdx + dir;
 
             if (next < 0 || next >= this.filtered.length) {
                 return;
             }
+
+            this.closeVideo(true);
 
             this.currentCaseIdx = next;
             this.currentCase = this.filtered[next];

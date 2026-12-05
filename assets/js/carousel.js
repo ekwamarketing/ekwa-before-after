@@ -251,7 +251,7 @@
                 }
 
                 html += 
-                    '<div class="ekwa-bag-carousel-slide" data-id="' + c.id + '" data-index="' + idx + '">' +
+                    '<div class="ekwa-bag-carousel-slide" data-id="' + parseInt(c.id, 10) + '" data-index="' + idx + '">' +
                         innerHtml +
                     '</div>';
             });
@@ -260,6 +260,7 @@
         }
 
         renderCustomTemplate(c, set, isCombined) {
+            var self = this;
             var tpl = this.customCardTemplate;
             var beforeImgTag = '';
             var afterImgTag = '';
@@ -269,14 +270,14 @@
 
             if (isCombined) {
                 var bwh = (set.beforeWidth && set.beforeHeight) ? ' width="' + parseInt(set.beforeWidth) + '" height="' + parseInt(set.beforeHeight) + '"' : '';
-                combinedImgTag = '<img src="' + this.escAttr(beforeUrl) + '" alt="' + this.escAttr(set.beforeAlt || 'Before & After') + '"' + bwh + '>';
+                combinedImgTag = '<img src="' + this.escUrl(beforeUrl) + '" alt="' + this.escAttr(set.beforeAlt || 'Before & After') + '"' + bwh + '>';
                 beforeImgTag = combinedImgTag;
                 afterImgTag = '';
             } else {
                 var bwh2 = (set.beforeWidth && set.beforeHeight) ? ' width="' + parseInt(set.beforeWidth) + '" height="' + parseInt(set.beforeHeight) + '"' : '';
                 var awh = (set.afterWidth && set.afterHeight) ? ' width="' + parseInt(set.afterWidth) + '" height="' + parseInt(set.afterHeight) + '"' : '';
-                beforeImgTag = '<img src="' + this.escAttr(beforeUrl) + '" alt="' + this.escAttr(set.beforeAlt || 'Before') + '"' + bwh2 + '>';
-                afterImgTag = '<img src="' + this.escAttr(afterUrl) + '" alt="' + this.escAttr(set.afterAlt || 'After') + '"' + awh + '>';
+                beforeImgTag = '<img src="' + this.escUrl(beforeUrl) + '" alt="' + this.escAttr(set.beforeAlt || 'Before') + '"' + bwh2 + '>';
+                afterImgTag = '<img src="' + this.escUrl(afterUrl) + '" alt="' + this.escAttr(set.afterAlt || 'After') + '"' + awh + '>';
                 combinedImgTag = beforeImgTag;
             }
 
@@ -290,31 +291,37 @@
                 subCategoryLabel = subObj ? subObj.label : '';
             }
 
-            tpl = tpl.replace(/\{\{before_image\}\}/g, beforeImgTag);
-            tpl = tpl.replace(/\{\{after_image\}\}/g, afterImgTag);
-            tpl = tpl.replace(/\{\{combined_image\}\}/g, combinedImgTag);
-            tpl = tpl.replace(/\{\{before_image_url\}\}/g, this.escAttr(beforeUrl));
-            tpl = tpl.replace(/\{\{after_image_url\}\}/g, this.escAttr(afterUrl));
-            tpl = tpl.replace(/\{\{combined_image_url\}\}/g, this.escAttr(beforeUrl));
-            tpl = tpl.replace(/\{\{title\}\}/g, this.escHtml(c.title));
-            tpl = tpl.replace(/\{\{description\}\}/g, this.escHtml(c.desc || ''));
+            tpl = tpl.replace(/\{\{before_image\}\}/g, function() { return beforeImgTag; });
+            tpl = tpl.replace(/\{\{after_image\}\}/g, function() { return afterImgTag; });
+            tpl = tpl.replace(/\{\{combined_image\}\}/g, function() { return combinedImgTag; });
+            tpl = tpl.replace(/\{\{before_image_url\}\}/g, this.escUrl(beforeUrl));
+            tpl = tpl.replace(/\{\{after_image_url\}\}/g, this.escUrl(afterUrl));
+            tpl = tpl.replace(/\{\{combined_image_url\}\}/g, this.escUrl(beforeUrl));
+            tpl = tpl.replace(/\{\{title\}\}/g, function() { return self.escHtml(c.title); });
+            tpl = tpl.replace(/\{\{description\}\}/g, function() { return self.escHtml(c.desc || ''); });
             tpl = tpl.replace(/\{\{view_count\}\}/g, c.sets.length);
-            tpl = tpl.replace(/\{\{category\}\}/g, this.escHtml(categoryLabel));
-            tpl = tpl.replace(/\{\{subcategory\}\}/g, this.escHtml(subCategoryLabel));
+            tpl = tpl.replace(/\{\{category\}\}/g, function() { return self.escHtml(categoryLabel); });
+            tpl = tpl.replace(/\{\{subcategory\}\}/g, function() { return self.escHtml(subCategoryLabel); });
 
             return tpl;
         }
 
+        // Safe inside quoted attributes too: innerHTML serialisation alone
+        // leaves quotes as they are.
         escAttr(str) {
-            var div = document.createElement('div');
-            div.appendChild(document.createTextNode(str));
-            return div.innerHTML;
+            return this.escHtml(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         escHtml(str) {
             var div = document.createElement('div');
-            div.appendChild(document.createTextNode(str));
+            div.appendChild(document.createTextNode(str === null || str === undefined ? '' : String(str)));
             return div.innerHTML;
+        }
+
+        // escAttr() that also refuses script-bearing URL schemes
+        escUrl(str) {
+            var url = String(str === null || str === undefined ? '' : str).trim();
+            return /^(javascript|vbscript):/i.test(url) ? '' : this.escAttr(url);
         }
 
         renderDefaultSlide(c, set, isCombined) {
@@ -332,7 +339,7 @@
                 slideImagesHtml =
                     '<div class="ekwa-bag-carousel-slide-images ekwa-bag-carousel-combined' + layoutClass + '">' +
                         '<div class="ekwa-bag-carousel-slide-img combined">' +
-                            '<img src="' + set.before + '" alt="' + (set.beforeAlt || 'Before & After') + '"' + bWH + '>' +
+                            '<img src="' + self.escUrl(set.before) + '" alt="' + self.escAttr(set.beforeAlt || 'Before & After') + '"' + bWH + '>' +
                             beforeLabel + afterLabel +
                         '</div>' +
                     '</div>';
@@ -344,12 +351,12 @@
                 slideImagesHtml = 
                     '<div class="ekwa-bag-carousel-slide-images">' +
                         '<div class="ekwa-bag-carousel-slide-img">' +
-                            '<img src="' + set.before + '" alt="' + (set.beforeAlt || 'Before') + '"' + bWH2 + '>' +
+                            '<img src="' + self.escUrl(set.before) + '" alt="' + self.escAttr(set.beforeAlt || 'Before') + '"' + bWH2 + '>' +
                             bLabel +
                         '</div>' +
                         '<div class="ekwa-bag-carousel-separator"></div>' +
                         '<div class="ekwa-bag-carousel-slide-img after">' +
-                            '<img src="' + set.after + '" alt="' + (set.afterAlt || 'After') + '"' + aWH + '>' +
+                            '<img src="' + self.escUrl(set.after) + '" alt="' + self.escAttr(set.afterAlt || 'After') + '"' + aWH + '>' +
                             aLabel +
                         '</div>' +
                     '</div>';
@@ -357,7 +364,7 @@
 
             return slideImagesHtml +
                 '<div class="ekwa-bag-carousel-slide-content">' +
-                    '<h3 class="ekwa-bag-carousel-slide-title">' + c.title + '</h3>' +
+                    '<h3 class="ekwa-bag-carousel-slide-title">' + self.escHtml(c.title) + '</h3>' +
                     '<div class="ekwa-bag-carousel-slide-meta">' +
                         '<span class="ekwa-bag-carousel-slide-views"><i class="fas fa-layer-group"></i> ' + c.sets.length + ' views</span>' +
                         '<span class="ekwa-bag-carousel-slide-action">View <i class="fas fa-arrow-right"></i></span>' +
@@ -525,6 +532,10 @@
             // Keyboard events
             document.addEventListener('keydown', function(e) {
                 if (!self.elModal || !self.elModal.classList.contains('active')) return;
+                if (self.isVideoOpen()) {
+                    if (e.key === 'Escape') self.closeVideo();
+                    return;
+                }
                 if (e.key === 'Escape') self.closeModal();
                 if (e.key === 'ArrowLeft') self.navCase(-1);
                 if (e.key === 'ArrowRight') self.navCase(1);
@@ -584,12 +595,14 @@
 
             if (!this.currentCase || !this.elModal) return;
 
+            this.closeVideo(true);
             this.elModal.classList.add('active');
             document.body.style.overflow = 'hidden';
             this.updateModal();
         }
 
         closeModal() {
+            this.closeVideo(true);
             if (this.elModal) {
                 this.elModal.classList.remove('active');
                 document.body.style.overflow = '';
@@ -629,7 +642,27 @@
 
             if (breadcrumb) breadcrumb.textContent = mainCatLabel + (subCatLabel ? ' \u203A ' + subCatLabel : '');
             if (title) title.textContent = c.title;
-            if (desc) desc.innerHTML = '<p>' + c.desc + '</p>';
+            if (desc) {
+                var hasDesc = c.desc && String(c.desc).trim() !== '';
+                var hasVideo = !!(c.video && c.video.src);
+                var descHtml = hasDesc ? '<p>' + this.escHtml(c.desc) + '</p>' : '';
+
+                if (hasVideo) {
+                    descHtml += '<button type="button" class="ekwa-bag-video-btn">' +
+                        '<span class="ekwa-bag-video-btn-icon" aria-hidden="true"></span>Watch video</button>';
+                }
+
+                desc.innerHTML = descHtml;
+                desc.classList.toggle('ekwa-bag-has-video', hasVideo);
+                desc.style.display = (hasDesc || hasVideo) ? '' : 'none';
+
+                var videoBtn = qs('.ekwa-bag-video-btn', desc);
+                if (videoBtn) {
+                    videoBtn.addEventListener('click', function() {
+                        self.openVideo();
+                    });
+                }
+            }
 
             // Handle combined vs separate images
             if (isCombined) {
@@ -672,14 +705,14 @@
                     if (thumbCombined) {
                         var tbWH = (s.beforeWidth && s.beforeHeight) ? ' width="' + parseInt(s.beforeWidth) + '" height="' + parseInt(s.beforeHeight) + '"' : '';
                         thumbsHtml += '<div class="ekwa-bag-carousel-modal-thumb ekwa-bag-carousel-modal-combined-thumb' + (i === self.currentViewIdx ? ' active' : '') + '" data-idx="' + i + '">' +
-                            '<img src="' + s.before + '" alt="' + (s.beforeAlt || 'View') + '"' + tbWH + '>' +
+                            '<img src="' + self.escUrl(s.before) + '" alt="' + self.escAttr(s.beforeAlt || 'View') + '"' + tbWH + '>' +
                             '</div>';
                     } else {
                         var tbBWH = (s.beforeWidth && s.beforeHeight) ? ' width="' + parseInt(s.beforeWidth) + '" height="' + parseInt(s.beforeHeight) + '"' : '';
                         var tbAWH = (s.afterWidth && s.afterHeight) ? ' width="' + parseInt(s.afterWidth) + '" height="' + parseInt(s.afterHeight) + '"' : '';
                         thumbsHtml += '<div class="ekwa-bag-carousel-modal-thumb' + (i === self.currentViewIdx ? ' active' : '') + '" data-idx="' + i + '">' +
-                            '<img src="' + s.before + '" alt="' + (s.beforeAlt || 'Before') + '"' + tbBWH + '>' +
-                            '<img src="' + s.after + '" alt="' + (s.afterAlt || 'After') + '"' + tbAWH + '>' +
+                            '<img src="' + self.escUrl(s.before) + '" alt="' + self.escAttr(s.beforeAlt || 'Before') + '"' + tbBWH + '>' +
+                            '<img src="' + self.escUrl(s.after) + '" alt="' + self.escAttr(s.afterAlt || 'After') + '"' + tbAWH + '>' +
                             '</div>';
                     }
                 });
@@ -699,7 +732,63 @@
             if (nextBtn) nextBtn.disabled = this.currentCaseIdx === this.cases.length - 1;
         }
 
+        // ===== Case video: plays in a layer over the whole popup =====
+
+        isVideoOpen() {
+            return !!this.elVideoLayer && this.elVideoLayer.classList.contains('active');
+        }
+
+        openVideo() {
+            var self = this;
+            var video = this.currentCase && this.currentCase.video;
+            if (!video || !video.src || !this.elModal) return;
+
+            if (!this.elVideoLayer) {
+                var layer = document.createElement('div');
+                layer.className = 'ekwa-bag-video-layer';
+                layer.setAttribute('role', 'dialog');
+                layer.setAttribute('aria-modal', 'true');
+                layer.setAttribute('aria-label', 'Case video');
+                layer.innerHTML = '<div class="ekwa-bag-video-layer-backdrop"></div>' +
+                    '<div class="ekwa-bag-video-layer-frame"></div>' +
+                    '<button type="button" class="ekwa-bag-video-layer-close" aria-label="Close video"></button>';
+                this.elModal.appendChild(layer);
+
+                this.elVideoLayer = layer;
+                this.elVideoFrame = qs('.ekwa-bag-video-layer-frame', layer);
+                this.elVideoClose = qs('.ekwa-bag-video-layer-close', layer);
+
+                this.elVideoClose.addEventListener('click', function() { self.closeVideo(); });
+                qs('.ekwa-bag-video-layer-backdrop', layer).addEventListener('click', function() { self.closeVideo(); });
+            }
+
+            if (video.type === 'file') {
+                this.elVideoFrame.innerHTML = '<video src="' + this.escUrl(video.src) + '" controls autoplay playsinline preload="metadata"></video>';
+            } else {
+                this.elVideoFrame.innerHTML = '<iframe src="' + this.escUrl(video.src) + '" title="' + this.escAttr(this.currentCase.title || 'Case video') + '"' +
+                    ' allow="autoplay; fullscreen; picture-in-picture; encrypted-media"' +
+                    ' allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+            }
+
+            this.elVideoLayer.classList.add('active');
+            this.elVideoClose.focus();
+        }
+
+        // Emptying the frame is what stops the playback
+        closeVideo(silent) {
+            if (!this.isVideoOpen()) return;
+
+            this.elVideoLayer.classList.remove('active');
+            this.elVideoFrame.innerHTML = '';
+
+            if (!silent) {
+                var btn = qs('.ekwa-bag-video-btn', this.elModal);
+                if (btn) btn.focus();
+            }
+        }
+
         navCase(dir) {
+            this.closeVideo(true);
             if (dir === -1 && this.currentCaseIdx > 0) {
                 this.currentCaseIdx--;
             } else if (dir === 1 && this.currentCaseIdx < this.cases.length - 1) {

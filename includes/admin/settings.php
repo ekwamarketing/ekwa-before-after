@@ -12,6 +12,37 @@ $has_gd = extension_loaded('gd') && function_exists('gd_info');
 $has_imagick = extension_loaded('imagick') && class_exists('Imagick');
 $image_library = $has_imagick ? 'imagick' : ($has_gd ? 'gd' : false);
 
+// GitHub token for plugin updates. It lives in its own option - not
+// autoloaded, and outside ekwa_bag_settings so a settings export never
+// contains it. A wp-config.php constant overrides it entirely.
+$github_token_constant = defined('EKWA_BAG_GITHUB_TOKEN');
+
+if (isset($_POST['ekwa_bag_save_settings']) && !$github_token_constant
+    && check_admin_referer('ekwa_bag_settings_nonce', 'ekwa_bag_settings_nonce_field')
+    && current_user_can('manage_options')) {
+
+    $typed_token   = isset($_POST['ekwa_bag_github_token']) ? trim(sanitize_text_field(wp_unslash($_POST['ekwa_bag_github_token']))) : '';
+    $token_changed = false;
+
+    if (!empty($_POST['ekwa_bag_github_token_remove'])) {
+        $token_changed = delete_option('ekwa_bag_github_token');
+    } elseif ($typed_token !== '') {
+        if (EKWA_Before_After_Gallery::is_github_token_format($typed_token)) {
+            delete_option('ekwa_bag_github_token');
+            $token_changed = add_option('ekwa_bag_github_token', $typed_token, '', false);
+        } else {
+            echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('The GitHub token was not saved: it does not look like a GitHub token. Tokens start with "ghp_" or "github_pat_" and contain only letters, numbers and underscores.', 'ekwa-before-after-gallery') . '</p></div>';
+        }
+    }
+
+    // Forget the failed check so the next one starts clean with the new token.
+    if ($token_changed && isset($GLOBALS['ekwa_bag_update_checker'])) {
+        $GLOBALS['ekwa_bag_update_checker']->resetUpdateState();
+    }
+}
+
+$saved_github_token = $github_token_constant ? '' : (string) get_option('ekwa_bag_github_token', '');
+
 // Handle form submission
 if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_settings_nonce', 'ekwa_bag_settings_nonce_field')) {
     $settings = array(
@@ -1182,6 +1213,88 @@ if ($settings['watermark_enabled']) {
                         <?php esc_html_e('Import', 'ekwa-before-after-gallery'); ?>
                     </button>
                 </div>
+            </div>
+
+            <div class="ekwa-bag-settings-section" id="ekwa-bag-updates">
+                <h2><?php esc_html_e('Plugin Updates', 'ekwa-before-after-gallery'); ?></h2>
+                <p class="description"><?php esc_html_e('Updates are fetched from GitHub. Without a token, GitHub allows only 60 requests an hour per server IP address, shared by every site on that server, which shows up as "GitHub API error ... HTTP status code: 403". A personal access token raises the limit to 5,000 an hour.', 'ekwa-before-after-gallery'); ?></p>
+
+                <div class="ekwa-bag-settings-row">
+                    <label for="ekwa_bag_github_token"><?php esc_html_e('GitHub Token', 'ekwa-before-after-gallery'); ?></label>
+                    <div class="ekwa-bag-field">
+                        <?php if ($github_token_constant) : ?>
+                            <p class="ekwa-bag-token-status ekwa-bag-token-status-ok">
+                                <span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
+                                <?php
+                                printf(
+                                    /* translators: %s: constant name */
+                                    esc_html__('Using the token defined in wp-config.php (%s). Remove the constant there to manage the token here instead.', 'ekwa-before-after-gallery'),
+                                    '<code>EKWA_BAG_GITHUB_TOKEN</code>'
+                                );
+                                ?>
+                            </p>
+                        <?php else : ?>
+                            <?php if ($saved_github_token !== '') : ?>
+                                <p class="ekwa-bag-token-status ekwa-bag-token-status-ok">
+                                    <span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
+                                    <?php
+                                    printf(
+                                        /* translators: %s: last four characters of the token */
+                                        esc_html__('A token is saved (ending in %s). Paste a new one below to replace it.', 'ekwa-before-after-gallery'),
+                                        '<code>&hellip;' . esc_html(substr($saved_github_token, -4)) . '</code>'
+                                    );
+                                    ?>
+                                </p>
+                            <?php else : ?>
+                                <p class="ekwa-bag-token-status">
+                                    <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+                                    <?php esc_html_e('No token saved - update checks use the anonymous limit.', 'ekwa-before-after-gallery'); ?>
+                                </p>
+                            <?php endif; ?>
+
+                            <input type="password" name="ekwa_bag_github_token" id="ekwa_bag_github_token" class="regular-text" value="" autocomplete="new-password" spellcheck="false" placeholder="<?php echo esc_attr($saved_github_token !== '' ? __('Leave empty to keep the saved token', 'ekwa-before-after-gallery') : 'github_pat_...'); ?>">
+
+                            <?php if ($saved_github_token !== '') : ?>
+                                <label class="ekwa-bag-checkbox" style="margin-top:8px;">
+                                    <input type="checkbox" name="ekwa_bag_github_token_remove" value="1">
+                                    <?php esc_html_e('Remove the saved token', 'ekwa-before-after-gallery'); ?>
+                                </label>
+                            <?php endif; ?>
+
+                            <span class="description">
+                                <?php
+                                printf(
+                                    /* translators: %s: link to GitHub's token page */
+                                    esc_html__('Create one at %s: choose "Public repositories (read-only)" - no extra permissions are needed. Saved with the Save Settings button below. To set one token for many sites, add define(\'EKWA_BAG_GITHUB_TOKEN\', \'github_pat_...\'); to wp-config.php instead.', 'ekwa-before-after-gallery'),
+                                    '<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens</a>'
+                                );
+                                ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="ekwa-bag-tool-box">
+                    <div class="ekwa-bag-tool-info">
+                        <h4><?php esc_html_e('Test Connection', 'ekwa-before-after-gallery'); ?></h4>
+                        <p><?php esc_html_e('Checks the token (the one typed above, or the active one) and shows how many GitHub requests this server has left.', 'ekwa-before-after-gallery'); ?></p>
+                    </div>
+                    <button type="button" class="button" id="ekwa-bag-test-github-token">
+                        <span class="dashicons dashicons-cloud" aria-hidden="true"></span>
+                        <?php esc_html_e('Test', 'ekwa-before-after-gallery'); ?>
+                    </button>
+                </div>
+                <div id="ekwa-bag-github-test-result" class="ekwa-bag-test-result" style="display:none;" role="status"></div>
+
+                <p class="description">
+                    <?php
+                    printf(
+                        /* translators: %s: link to the Plugins screen */
+                        esc_html__('After adding a token, use "Check for updates" under this plugin on the %s screen to retry straight away.', 'ekwa-before-after-gallery'),
+                        '<a href="' . esc_url(admin_url('plugins.php')) . '">' . esc_html__('Plugins', 'ekwa-before-after-gallery') . '</a>'
+                    );
+                    ?>
+                </p>
             </div>
 
             <div class="ekwa-bag-settings-section">
