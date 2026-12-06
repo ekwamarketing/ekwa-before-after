@@ -1,6 +1,15 @@
 <?php
 /**
  * Meta Box - Image Sets Template
+ *
+ * Expects (set by EKWA_Before_After_Gallery::render_image_sets_meta_box):
+ * $image_sets, $pair_as_one_image, $has_single_sets, $mixed_mode,
+ * $combined_layout, $combined_layout_default
+ *
+ * Every set is rendered in the shape it was saved in (combined image or
+ * before/after pair). $pair_as_one_image only decides what "Add Another Image
+ * Set" adds, so switching the gallery setting never hides - or, on save,
+ * drops - the photos of cases made before the switch.
  */
 
 if (!defined('ABSPATH')) {
@@ -8,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 ?>
 
-<?php if ($pair_as_one_image) : ?>
+<?php if ($pair_as_one_image || $has_single_sets) : ?>
 <?php
 $layout_labels = array(
     'auto'       => __('Detect automatically from the image shape', 'ekwa-before-after-gallery'),
@@ -33,9 +42,24 @@ $layout_labels = array(
 </div>
 <?php endif; ?>
 
-<div class="ekwa-bag-image-sets">
+<?php if (!empty($mixed_mode)) : ?>
+<div class="notice notice-info inline ekwa-bag-mode-notice">
+    <p>
+        <?php
+        if ($pair_as_one_image) {
+            esc_html_e('Some image sets in this case use separate Before and After images, while the gallery is set to one combined image per set. They are kept as they are and still show in the gallery. New sets use a combined image.', 'ekwa-before-after-gallery');
+        } else {
+            esc_html_e('Some image sets in this case use one combined before/after image, while the gallery is set to separate Before and After images. They are kept as they are and still show in the gallery. New sets use separate images.', 'ekwa-before-after-gallery');
+        }
+        ?>
+    </p>
+</div>
+<?php endif; ?>
+
+<div class="ekwa-bag-image-sets" data-mode="<?php echo $pair_as_one_image ? 'single' : 'pair'; ?>">
     <?php if (!empty($image_sets)) : ?>
         <?php foreach ($image_sets as $index => $set) : ?>
+            <?php $is_single = EKWA_Before_After_Gallery::is_single_image_set($set); ?>
             <div class="ekwa-bag-image-set">
                 <div class="ekwa-bag-image-set-header">
                     <span class="ekwa-bag-image-set-title">
@@ -48,8 +72,8 @@ $layout_labels = array(
                         </button>
                     <?php endif; ?>
                 </div>
-                <div class="ekwa-bag-image-set-content <?php echo $pair_as_one_image ? 'single-image-mode' : ''; ?>">
-                    <?php if ($pair_as_one_image) : ?>
+                <div class="ekwa-bag-image-set-content <?php echo $is_single ? 'single-image-mode' : ''; ?>">
+                    <?php if ($is_single) : ?>
                         <!-- Single Combined Image -->
                         <div class="ekwa-bag-image-field ekwa-bag-single-image-field" data-type="single">
                             <label><?php esc_html_e('Before/After Combined Image', 'ekwa-before-after-gallery'); ?></label>

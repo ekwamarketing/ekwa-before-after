@@ -717,9 +717,11 @@ class EKWA_BAG_Watermark {
      */
     public function remove_watermark($attachment_id) {
         $watermarked_file = get_post_meta($attachment_id, '_ekwa_bag_watermarked_file', true);
-        
-        // Delete the watermarked copy if it exists
-        if ($watermarked_file && file_exists($watermarked_file)) {
+
+        // Delete the watermarked copy if it exists. Only a file named the way
+        // get_watermarked_path() names copies is ever removed, so a damaged
+        // meta value can never point this at the original upload.
+        if ($watermarked_file && strpos(wp_basename($watermarked_file), '_watermarked.') !== false && file_exists($watermarked_file)) {
             @unlink($watermarked_file);
         }
         

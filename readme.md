@@ -269,7 +269,22 @@ Requires either the **GD Library** or **Imagick** PHP extension. The settings pa
    - In **separate image mode**: upload a Before image and an After image per set
    - In **single combined image mode**: upload one image containing both
 5. Reorder image sets by dragging the handle
-6. Click **Publish** or **Update**
+6. Optionally, in the **Case Video** box, paste a YouTube or Vimeo link or pick an MP4 / WebM / MOV from the Media Library
+7. Click **Publish** or **Update**
+
+Switching the single-combined-image setting later does not affect existing cases: each image set is edited and saved in the form it was created in, and only new sets follow the setting.
+
+### Case video
+
+A case with a video shows the player inside the case popup, below the photos. Nothing autoplays; visitors press play on the player itself.
+
+| Popup layout | Where the video sits |
+|---|---|
+| Classic, and the carousel popup | Under the thumbnails. The popup scrolls down to it, and its top edge shows under the photos when the popup opens |
+| Split Panel, Immersive | In the side panel, under the thumbnails |
+| Lightbox, Studio, Framed | In its own row under the thumbnails; the photo is made smaller to leave room for it |
+
+The video stops when the popup closes or moves to another case. It keeps playing when the visitor switches between that case's photo sets.
 
 ---
 

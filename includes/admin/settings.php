@@ -43,7 +43,9 @@ if (isset($_POST['ekwa_bag_save_settings']) && !$github_token_constant
 
 $saved_github_token = $github_token_constant ? '' : (string) get_option('ekwa_bag_github_token', '');
 
-// Handle form submission
+// Handle form submission.
+// WordPress slashes $_POST, so free-text fields are unslashed before saving -
+// otherwise every save adds another backslash before each apostrophe.
 if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_settings_nonce', 'ekwa_bag_settings_nonce_field')) {
     $settings = array(
         // Color Settings
@@ -78,7 +80,7 @@ if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_set
         // Watermark Settings
         'watermark_enabled'   => isset($_POST['ekwa_bag_watermark_enabled']) ? 1 : 0,
         'watermark_type'      => sanitize_text_field($_POST['ekwa_bag_watermark_type'] ?? 'text'),
-        'watermark_text'      => sanitize_text_field($_POST['ekwa_bag_watermark_text'] ?? ''),
+        'watermark_text'      => sanitize_text_field(wp_unslash($_POST['ekwa_bag_watermark_text'] ?? '')),
         'watermark_image'     => absint($_POST['ekwa_bag_watermark_image'] ?? 0),
         'watermark_position'  => sanitize_text_field($_POST['ekwa_bag_watermark_position'] ?? 'bottom-right'),
         'watermark_opacity'   => absint($_POST['ekwa_bag_watermark_opacity'] ?? 50),
@@ -96,9 +98,9 @@ if (isset($_POST['ekwa_bag_save_settings']) && check_admin_referer('ekwa_bag_set
             'autoplay'         => isset($_POST['ekwa_bag_carousel_autoplay']) ? 1 : 0,
             'autoplay_speed'   => absint($_POST['ekwa_bag_carousel_autoplay_speed'] ?? 5000),
             'show_title'       => isset($_POST['ekwa_bag_carousel_show_title']) ? 1 : 0,
-            'title_text'       => sanitize_text_field($_POST['ekwa_bag_carousel_title_text'] ?? 'Before & After Results'),
+            'title_text'       => sanitize_text_field(wp_unslash($_POST['ekwa_bag_carousel_title_text'] ?? 'Before & After Results')),
             'custom_card_template_enabled' => isset($_POST['ekwa_bag_carousel_custom_card_template_enabled']) ? 1 : 0,
-            'custom_card_template' => isset($_POST['ekwa_bag_carousel_custom_card_template']) ? wp_kses_post($_POST['ekwa_bag_carousel_custom_card_template']) : '',
+            'custom_card_template' => isset($_POST['ekwa_bag_carousel_custom_card_template']) ? wp_kses_post(wp_unslash($_POST['ekwa_bag_carousel_custom_card_template'])) : '',
         ),
     );
     

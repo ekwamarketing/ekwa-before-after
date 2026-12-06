@@ -3,7 +3,7 @@ Contributors: ekwa
 Tags: before after, gallery, dental, medical, transformations, portfolio
 Requires at least: 5.0
 Tested up to: 6.8
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -35,17 +35,16 @@ Basic usage:
 `[ekwa_gallery]`
 
 With parameters:
-`[ekwa_gallery title="Our Results" subtitle="See the difference" category="cosmetic" limit="6" show_filter="yes"]`
+`[ekwa_gallery category="cosmetic" limit="6" columns="3" modal="split" show_filter="yes"]`
 
 = Parameters =
 
-* `title` - Gallery title (default: "Smile Transformations")
-* `subtitle` - Gallery subtitle
-
-* `category` - Filter by category slug
-
+* `category` - Filter by category slug (comma-separate several)
 * `limit` - Maximum number of cases to show (-1 for all)
-
+* `columns` - Cards per row for this gallery (1-6); overrides the setting
+* `design` - Card design for this gallery: stacked, side-by-side, overlay, minimal, masonry, slider, diagonal, polaroid, spotlight
+* `filter` - Category filter style for this gallery: tags, dropdown, tabs, sidebar
+* `modal` - Case popup layout for this gallery: classic, split, immersive, lightbox, studio, framed
 * `show_filter` - Show/hide category filters ("yes" or "no")
 
 
@@ -86,6 +85,17 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 4. Plugin dashboard
 
 == Changelog ==
+
+= 1.6.1 =
+* A case's video now shows inside the case popup, under the photos, instead of behind a "Watch video" button that opened a second popup. Classic and the carousel popup scroll down to it, Split Panel and Immersive show it in the side panel, and Lightbox, Studio and Framed give it a row under the thumbnails. It never autoplays.
+* Fixed: after the "single combined image" setting was switched (the importer switches it by default), saving an older case dropped all of its image sets and took it out of the gallery. Each set is now edited and saved in the form it was created in.
+* Fixed: an apostrophe in the watermark text, carousel title or custom card template gained a backslash ("Dr. Smith\'s") and gained another on every save
+* Fixed: colours picked in Settings did not apply when the gallery or carousel was placed with a page builder, widget or theme template
+* Fixed: a carousel with no cases stopped any other carousel on the same page from loading
+* The carousel popup now opens above sticky headers, as the gallery popup does, and works from the keyboard: slides can be tabbed to and opened with Enter, focus stays in the popup and returns to the slide when it closes, and the thumbnails are buttons
+* The carousel's close button and arrows are drawn in CSS, so they show even when the theme does not load Font Awesome
+* Faster galleries: every image a gallery uses is now loaded from the database in one go instead of a few queries per image
+* Deleting an image from the Media Library also deletes its watermarked copy
 
 = 1.6.0 =
 * New Case Video box on the case editor: paste a YouTube or Vimeo link, or pick an MP4 (or WebM/MOV) from the Media Library
@@ -139,6 +149,9 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.6.1 =
+Shows case videos inside the popup instead of behind a button, and fixes a bug where saving an older case after switching the combined-image setting removed its photos.
 
 = 1.6.0 =
 Fixes "&amp;"-style codes showing in case titles, descriptions and category names, adds an optional video per case, and shows case thumbnails in the All Cases list.

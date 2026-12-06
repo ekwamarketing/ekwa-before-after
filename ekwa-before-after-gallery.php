@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.6.0
+ * Version: 1.6.1
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -50,7 +50,7 @@ $GLOBALS['ekwa_bag_update_checker'] = $myUpdateChecker;
 
 
 //  plugin constants
-define('EKWA_BAG_VERSION', '1.6.0');
+define('EKWA_BAG_VERSION', '1.6.1');
 define('EKWA_BAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('EKWA_BAG_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -123,7 +123,9 @@ class EKWA_Before_After_Gallery {
         
         // Frontend hooks
         add_action('wp_enqueue_scripts', array($this, 'frontend_enqueue_scripts'));
-        add_action('wp_head', array($this, 'output_dynamic_css'));
+
+        // A deleted image takes its watermarked copy with it
+        add_action('delete_attachment', array($this, 'delete_watermarked_copy'));
         
         // AJAX hooks
         add_action('wp_ajax_ekwa_bag_get_cases', array($this, 'ajax_get_cases'));
@@ -564,6 +566,13 @@ class EKWA_Before_After_Gallery {
             wp_enqueue_script($handle, EKWA_BAG_PLUGIN_URL . $js_file, array(), EKWA_BAG_VERSION, true);
         }
 
+        // Colours from the settings screen ride on the stylesheet's handle, so
+        // they always print straight after it. When a page builder renders
+        // the shortcode the stylesheet is only printed in the footer; a
+        // separate <style> tag earlier in the page then lost to the
+        // stylesheet's default colours.
+        wp_add_inline_style($handle, $this->get_dynamic_css());
+
         // lazysizes-compatible fallback, only when the theme has no lazysizes
         if ($perf['lazyload'] === 'lazysizes' && $perf['lazysizes_fallback']) {
             wp_add_inline_script($handle, $this->get_asset_contents('assets/js/lazyload-fallback.js'), 'before');
@@ -797,7 +806,10 @@ class EKWA_Before_After_Gallery {
         $custom_template_enabled = isset($carousel_settings['custom_card_template_enabled']) ? $carousel_settings['custom_card_template_enabled'] : 0;
         $custom_card_template = isset($carousel_settings['custom_card_template']) ? $carousel_settings['custom_card_template'] : '';
         
-        $json_data = json_encode(array(
+        // wp_json_encode() copes with stray invalid UTF-8 in a title or
+        // description, where json_encode() returns false and the carousel
+        // script would fail on "var ... = ;".
+        $json_data = wp_json_encode(array(
             'cases'           => $carousel_cases,
             'categories'      => $categories,
             'slidesToShow'    => $per_page_desktop,
@@ -885,7 +897,9 @@ class EKWA_Before_After_Gallery {
         
         $query = new WP_Query($args);
         $cases = array();
-        
+
+        $this->prime_case_attachments($query->posts);
+
         if ($query->have_posts()) {
             while ($query->have_posts()) {
                 $query->the_post();
@@ -1042,6 +1056,42 @@ class EKWA_Before_After_Gallery {
     }
     
     /**
+     * Load every attachment the cases use, and its meta, in two queries.
+     *
+     * Building the front-end data reads each image's URL, title, alt text,
+     * metadata and watermark status. Without this, every image costs a few
+     * database queries of its own - hundreds on a large gallery.
+     */
+    private function prime_case_attachments($posts) {
+        if (empty($posts) || !function_exists('_prime_post_caches')) {
+            return;
+        }
+
+        $ids = array();
+        foreach ($posts as $post) {
+            $sets = get_post_meta($post->ID, '_ekwa_bag_image_sets', true);
+            if (!is_array($sets)) {
+                continue;
+            }
+            foreach ($sets as $set) {
+                if (!is_array($set)) {
+                    continue;
+                }
+                foreach (array('single_image', 'before', 'after') as $key) {
+                    if (!empty($set[$key])) {
+                        $ids[] = absint($set[$key]);
+                    }
+                }
+            }
+        }
+
+        $ids = array_values(array_unique(array_filter($ids)));
+        if ($ids) {
+            _prime_post_caches($ids, false, true);
+        }
+    }
+
+    /**
      * Plain text for the front-end JSON.
      *
      * Titles come out of get_the_title() texturized (& -> &#038;, - -> &#8211;)
@@ -1064,6 +1114,9 @@ class EKWA_Before_After_Gallery {
      * a video file such as an MP4 from the media library. Returns null for
      * anything else, so an unrecognised link simply shows no video.
      *
+     * The player sits in the popup under the photos, so it never autoplays:
+     * the visitor presses play on the player itself.
+     *
      * @return array|null { type: youtube|vimeo|file, src: string }
      */
     public static function parse_video_url($url) {
@@ -1076,7 +1129,7 @@ class EKWA_Before_After_Gallery {
         if (preg_match('~(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})~i', $url, $m)) {
             return array(
                 'type' => 'youtube',
-                'src'  => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?autoplay=1&rel=0&playsinline=1',
+                'src'  => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0&playsinline=1',
             );
         }
 
@@ -1088,7 +1141,7 @@ class EKWA_Before_After_Gallery {
 
             return array(
                 'type' => 'vimeo',
-                'src'  => 'https://player.vimeo.com/video/' . $m[1] . '?autoplay=1&dnt=1' . ($hash !== '' ? '&h=' . $hash : ''),
+                'src'  => 'https://player.vimeo.com/video/' . $m[1] . '?dnt=1' . ($hash !== '' ? '&h=' . $hash : ''),
             );
         }
 
@@ -1189,7 +1242,7 @@ class EKWA_Before_After_Gallery {
                 <button type="button" class="button-link ekwa-bag-video-clear"><?php esc_html_e('Clear', 'ekwa-before-after-gallery'); ?></button>
             </div>
             <p class="ekwa-bag-video-status" aria-live="polite"></p>
-            <p class="description"><?php esc_html_e('Paste a YouTube or Vimeo link, or pick an MP4 from the Media Library. The case popup then shows a "Watch video" button under the description.', 'ekwa-before-after-gallery'); ?></p>
+            <p class="description"><?php esc_html_e('Paste a YouTube or Vimeo link, or pick an MP4 from the Media Library. The video is shown in the case popup, under the photos.', 'ekwa-before-after-gallery'); ?></p>
         </div>
         <?php
     }
@@ -1216,14 +1269,38 @@ class EKWA_Before_After_Gallery {
             'auto'
         );
 
-        if (empty($image_sets)) {
+        if (empty($image_sets) || !is_array($image_sets)) {
             if ($pair_as_one_image) {
                 $image_sets = array(array('single_image' => ''));
             } else {
                 $image_sets = array(array('before' => '', 'after' => ''));
             }
         }
+        $image_sets = array_values(array_filter($image_sets, 'is_array'));
+
+        // Each set is edited in the shape it was saved in. The gallery
+        // setting only decides the shape of new sets - a case imported or
+        // created before the setting was switched keeps its photos.
+        $has_single_sets = false;
+        $has_pair_sets   = false;
+        foreach ($image_sets as $set) {
+            if (self::is_single_image_set($set)) {
+                $has_single_sets = true;
+            } else {
+                $has_pair_sets = true;
+            }
+        }
+        $mixed_mode = $pair_as_one_image ? $has_pair_sets : $has_single_sets;
+
         include EKWA_BAG_PLUGIN_DIR . 'includes/admin/meta-box-image-sets.php';
+    }
+
+    /**
+     * Is this stored image set a single combined image (as opposed to a
+     * separate before/after pair)? Matches how get_cases_data() reads it.
+     */
+    public static function is_single_image_set($set) {
+        return is_array($set) && array_key_exists('single_image', $set);
     }
     
     /**
@@ -1269,27 +1346,29 @@ class EKWA_Before_After_Gallery {
 
         // Save image sets
         if (isset($_POST['ekwa_bag_image_sets']) && is_array($_POST['ekwa_bag_image_sets'])) {
-            $settings = get_option('ekwa_bag_settings', array());
-            $pair_as_one_image = isset($settings['pair_as_one_image']) ? $settings['pair_as_one_image'] : 0;
-
             $image_sets = array();
-            foreach ($_POST['ekwa_bag_image_sets'] as $set) {
+            foreach (wp_unslash($_POST['ekwa_bag_image_sets']) as $set) {
                 if (!is_array($set)) {
                     continue;
                 }
-                if ($pair_as_one_image) {
-                    // Single combined image mode
-                    if (!empty($set['single_image'])) {
+
+                // Each set keeps the shape its fields were posted in, whatever
+                // the gallery setting says now. Reading the setting here used
+                // to drop every set of a case saved in the other mode.
+                if (self::is_single_image_set($set)) {
+                    $single_id = absint($set['single_image']);
+                    if ($single_id) {
                         $image_sets[] = array(
-                            'single_image' => absint($set['single_image']),
+                            'single_image' => $single_id,
                         );
                     }
                 } else {
-                    // Separate before/after images mode
-                    if (!empty($set['before']) || !empty($set['after'])) {
+                    $before_id = absint($set['before'] ?? 0);
+                    $after_id  = absint($set['after'] ?? 0);
+                    if ($before_id || $after_id) {
                         $image_sets[] = array(
-                            'before' => absint($set['before']),
-                            'after'  => absint($set['after']),
+                            'before' => $before_id,
+                            'after'  => $after_id,
                         );
                     }
                 }
@@ -1420,6 +1499,16 @@ class EKWA_Before_After_Gallery {
     }
 
     /**
+     * Remove the watermarked copy of an image that is being deleted from the
+     * media library, so it is not left behind in the uploads folder.
+     */
+    public function delete_watermarked_copy($attachment_id) {
+        if ($this->watermark && $this->watermark->is_watermarked($attachment_id)) {
+            $this->watermark->remove_watermark($attachment_id);
+        }
+    }
+
+    /**
      * Auto-apply watermarks to case images
      */
     public function auto_watermark_case($post_id) {
@@ -1444,26 +1533,17 @@ class EKWA_Before_After_Gallery {
     }
     
     /**
-     * Output dynamic CSS based on settings (wp_head)
+     * Kept for backwards compatibility - the colours are now attached to the
+     * stylesheet by enqueue_frontend_assets(), so nothing is printed here.
      */
     public function output_dynamic_css() {
-        global $post;
-        $has_gallery = is_a($post, 'WP_Post') && has_shortcode($post->post_content, 'ekwa_gallery');
-        $has_carousel = is_a($post, 'WP_Post') && has_shortcode($post->post_content, 'ekwa_category_carousel');
-
-        if (!$has_gallery && !$has_carousel) {
-            return;
-        }
-
-        echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
     }
 
     /**
-     * Build the dynamic <style> tag once per request.
+     * The colour rules wrapped in a <style> tag, at most once per request.
      *
-     * The shortcode templates call this too, so galleries rendered outside
-     * post_content (page builders, widgets, theme templates) still get the
-     * colours picked in the settings screen.
+     * Kept for backwards compatibility; the plugin itself no longer prints
+     * this tag (see enqueue_frontend_assets()).
      */
     public function get_dynamic_css_tag() {
         static $printed = false;
@@ -1472,6 +1552,23 @@ class EKWA_Before_After_Gallery {
             return '';
         }
         $printed = true;
+
+        return '<style id="ekwa-bag-dynamic-css">' . $this->get_dynamic_css() . '</style>';
+    }
+
+    /**
+     * Colour variables picked in the settings screen.
+     *
+     * The two portal classes are listed too: the gallery and carousel
+     * scripts move their dialogs out to <body>, where they no longer inherit
+     * the wrapper's variables.
+     */
+    public function get_dynamic_css() {
+        static $css = null;
+
+        if ($css !== null) {
+            return $css;
+        }
 
         $defaults = array(
             'color_bg'          => '#f5f3f0',
@@ -1491,12 +1588,12 @@ class EKWA_Before_After_Gallery {
             $vars .= sprintf('%s: %s;', $name, esc_attr($color ? $color : $fallback));
         }
 
-        // .ekwa-bag-modal-portal is listed too: the gallery script moves the
-        // dialog out to <body>, where it no longer inherits the wrapper's vars.
-        return sprintf(
-            '<style id="ekwa-bag-dynamic-css">.ekwa-bag-wrapper,.ekwa-bag-carousel-wrapper,.ekwa-bag-modal-portal{%s}</style>',
+        $css = sprintf(
+            '.ekwa-bag-wrapper,.ekwa-bag-carousel-wrapper,.ekwa-bag-modal-portal,.ekwa-bag-carousel-modal-portal{%s}',
             $vars
         );
+
+        return $css;
     }
     
     /**

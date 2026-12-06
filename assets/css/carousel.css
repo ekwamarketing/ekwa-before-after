@@ -36,6 +36,40 @@
     box-sizing: border-box;
 }
 
+/* The script moves the popup out to <body> so sticky headers and other
+   theme chrome cannot cover it. Out there it no longer inherits from
+   .ekwa-bag-carousel-wrapper, so it carries its own palette and reset. The
+   settings colours override the palette.
+   This is deliberately not the gallery popup's .ekwa-bag-modal-portal: with
+   both shortcodes on one page, a reset shared between the two stylesheets
+   would load after one popup's own rules and strip their spacing. */
+.ekwa-bag-carousel-modal-portal {
+    --ekwa-bg: #f5f3f0;
+    --ekwa-card-bg: #ffffff;
+    --ekwa-text: #1a1a1a;
+    --ekwa-text-soft: #777777;
+    --ekwa-accent: #c9a87c;
+    --ekwa-accent-dark: #b08d5b;
+    --ekwa-border: #e8e4df;
+    --ekwa-shadow: 0 8px 30px rgba(0,0,0,0.06);
+    --ekwa-shadow-hover: 0 20px 50px rgba(0,0,0,0.12);
+    font-family: inherit;
+    color: var(--ekwa-text);
+    line-height: 1.6;
+}
+
+.ekwa-bag-carousel-modal-portal * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.ekwa-bag-carousel-modal-portal button,
+.ekwa-bag-carousel-modal-portal select,
+.ekwa-bag-carousel-modal-portal input {
+    font-family: inherit;
+}
+
 /* Carousel Title */
 .ekwa-bag-carousel-title {
     font-family: inherit;
@@ -356,7 +390,9 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 999999;
+    /* Compared against the page's root stacking context once the script
+       has moved the popup to <body>; matches the gallery popup. */
+    z-index: 2147483000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -537,11 +573,16 @@
     flex: 0 0 auto;
     display: flex;
     gap: 2px;
+    padding: 0;
+    background: none;
     border-radius: 6px;
     overflow: hidden;
     cursor: pointer;
     border: 2px solid transparent;
     transition: border-color 0.2s;
+    font: inherit;
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 .ekwa-bag-carousel-modal-thumb:hover {
@@ -660,180 +701,132 @@
 }
 
 /* =============================================
-   CASE VIDEO
-   A "Watch video" button under the description opens the video in a layer
-   over the whole popup, so it gets the full screen in every layout.
+   POPUP AND ARROW ICONS
+   Drawn in CSS, as in the gallery popup, so the close button and the
+   arrows show even when the theme does not load Font Awesome. The <i> tags
+   stay in the markup for any custom CSS that targets them, but are hidden.
    ============================================= */
-.ekwa-bag-video-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    padding: 8px 18px 8px 8px;
-    background: var(--ekwa-accent, #c9a87c);
-    border: 0;
-    border-radius: 999px;
-    color: #fff;
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
-    line-height: 1.2;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
-    -webkit-appearance: none;
-    appearance: none;
+.ekwa-bag-carousel-modal-close i,
+.ekwa-bag-carousel-modal-nav-btn i,
+.ekwa-bag-carousel-arrow i {
+    display: none;
 }
 
-.ekwa-bag-video-btn:hover,
-.ekwa-bag-video-btn:focus-visible {
-    background: var(--ekwa-accent-dark, #b08d5b);
-    transform: translateY(-1px);
-}
-
-.ekwa-bag-video-btn:focus-visible {
-    outline: 2px solid var(--ekwa-accent-dark, #b08d5b);
-    outline-offset: 3px;
-}
-
-/* Play icon: a white disc with a triangle cut from borders */
-.ekwa-bag-video-btn-icon {
+.ekwa-bag-carousel-modal-close {
     position: relative;
     flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    background: #fff;
-    border-radius: 50%;
-}
-
-.ekwa-bag-video-btn-icon::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    margin: -6px 0 0 -3px;
-    border-style: solid;
-    border-width: 6px 0 6px 10px;
-    border-color: transparent transparent transparent var(--ekwa-accent, #c9a87c);
-}
-
-/* With a video the text scrolls on its own and the button stays in view */
-.ekwa-bag-has-video {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    overflow: hidden !important;
-}
-
-.ekwa-bag-has-video > p {
-    flex: 0 1 auto;
-    align-self: stretch;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-.ekwa-bag-has-video > .ekwa-bag-video-btn {
-    flex: none;
-}
-
-.ekwa-bag-has-video > p + .ekwa-bag-video-btn {
-    margin-top: 12px;
-}
-
-/* The layer */
-.ekwa-bag-video-layer {
-    position: absolute;
-    inset: 0;
-    z-index: 20;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 64px 24px 24px;
-}
-
-.ekwa-bag-video-layer.active {
-    display: flex;
-}
-
-.ekwa-bag-video-layer-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.94);
-}
-
-.ekwa-bag-video-layer-frame {
-    position: relative;
-    width: min(1200px, 100%, (100vh - 100px) * 16 / 9);
-    aspect-ratio: 16 / 9;
-    background: #000;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
-}
-
-.ekwa-bag-video-layer-frame iframe,
-.ekwa-bag-video-layer-frame video {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    background: #000;
-    object-fit: contain;
-}
-
-.ekwa-bag-video-layer-close {
-    position: absolute;
-    top: 14px;
-    right: 18px;
-    z-index: 1;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     padding: 0;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 50%;
-    color: #fff;
-    cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
-    -webkit-appearance: none;
-    appearance: none;
 }
 
-.ekwa-bag-video-layer-close:hover,
-.ekwa-bag-video-layer-close:focus-visible {
-    background: #fff;
-    color: #111;
-}
-
-.ekwa-bag-video-layer-close::before,
-.ekwa-bag-video-layer-close::after {
+.ekwa-bag-carousel-modal-close::before,
+.ekwa-bag-carousel-modal-close::after {
     content: '';
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 18px;
+    width: 16px;
     height: 2px;
     background: currentColor;
     border-radius: 1px;
 }
 
-.ekwa-bag-video-layer-close::before {
+.ekwa-bag-carousel-modal-close::before {
     transform: translate(-50%, -50%) rotate(45deg);
 }
 
-.ekwa-bag-video-layer-close::after {
+.ekwa-bag-carousel-modal-close::after {
     transform: translate(-50%, -50%) rotate(-45deg);
 }
 
-@media (max-width: 600px) {
-    .ekwa-bag-video-layer {
-        padding: 64px 0 16px;
-    }
+.ekwa-bag-carousel-modal-nav-btn.prev::before,
+.ekwa-bag-carousel-modal-nav-btn.next::after,
+.ekwa-bag-carousel-arrow::before {
+    content: '';
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+}
 
-    .ekwa-bag-video-layer-frame {
-        border-radius: 0;
+.ekwa-bag-carousel-modal-nav-btn.prev::before,
+.ekwa-bag-carousel-arrow.prev::before {
+    transform: translateX(2px) rotate(-45deg);
+}
+
+.ekwa-bag-carousel-modal-nav-btn.next::after,
+.ekwa-bag-carousel-arrow.next::before {
+    transform: translateX(-2px) rotate(135deg);
+}
+
+.ekwa-bag-carousel-arrow::before {
+    width: 9px;
+    height: 9px;
+}
+
+/* =============================================
+   KEYBOARD FOCUS
+   ============================================= */
+.ekwa-bag-carousel-slide:focus-visible,
+.ekwa-bag-carousel-arrow:focus-visible,
+.ekwa-bag-carousel-dot:focus-visible,
+.ekwa-bag-carousel-filter-tab:focus-visible,
+.ekwa-bag-carousel-modal-close:focus-visible,
+.ekwa-bag-carousel-modal-nav-btn:focus-visible,
+.ekwa-bag-carousel-modal-thumb:focus-visible {
+    outline: 2px solid var(--ekwa-accent-dark, #b08d5b);
+    outline-offset: 2px;
+}
+
+/* =============================================
+   CASE VIDEO
+   Shown in the popup itself, under the thumbnails; the popup scrolls
+   down to it. A 16:9 box, whatever the video, so the layout does not
+   jump when the player loads.
+   ============================================= */
+.ekwa-bag-carousel-modal-video {
+    margin-top: 16px;
+}
+
+.ekwa-bag-carousel-modal-video-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--ekwa-text-soft, #777);
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.ekwa-bag-carousel-modal-video-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+@supports not (aspect-ratio: 16 / 9) {
+    .ekwa-bag-carousel-modal-video-frame {
+        height: 0;
+        padding-top: 56.25%;
     }
 }
 
-.ekwa-bag-carousel-modal-desc.ekwa-bag-has-video {
-    max-height: 170px;
+.ekwa-bag-carousel-modal-video-frame iframe,
+.ekwa-bag-carousel-modal-video-frame video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #000;
+}
+
+.ekwa-bag-carousel-modal-video-frame video {
+    object-fit: contain;
 }

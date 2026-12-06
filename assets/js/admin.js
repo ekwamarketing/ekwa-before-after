@@ -76,9 +76,14 @@
         }
 
         getSetTemplate(number) {
-            // Check if we're in single-image mode
-            const isSingleImageMode = $('.ekwa-bag-image-set-content').hasClass('single-image-mode');
-            
+            // New sets follow the gallery setting. Existing sets keep the
+            // shape they were saved in, so the first set on screen is no
+            // guide - it may be from before the setting was switched.
+            const mode = this.$container.attr('data-mode');
+            const isSingleImageMode = mode
+                ? mode === 'single'
+                : $('.ekwa-bag-image-set-content').hasClass('single-image-mode');
+
             if (isSingleImageMode) {
                 return `
                     <div class="ekwa-bag-image-set">
@@ -184,10 +189,12 @@
 
             this.mediaFrame.on('select', function() {
                 const attachment = self.mediaFrame.state().get('selection').first().toJSON();
-                const imageUrl = attachment.sizes.medium ? attachment.sizes.medium.url : attachment.url;
-                
+                const imageUrl = (attachment.sizes && attachment.sizes.medium) ? attachment.sizes.medium.url : attachment.url;
+
                 self.currentField.find('input[type="hidden"]').val(attachment.id);
-                self.currentField.find('.ekwa-bag-image-preview').html(`<img src="${imageUrl}" alt="">`);
+                self.currentField.find('.ekwa-bag-image-preview').empty().append(
+                    $('<img>', { src: imageUrl, alt: '' })
+                );
             });
 
             this.mediaFrame.open();

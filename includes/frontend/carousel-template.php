@@ -22,9 +22,8 @@ $carousel_title_text = isset($carousel_settings['title_text']) ? $carousel_setti
 $custom_tpl_enabled = isset($carousel_settings['custom_card_template_enabled']) ? $carousel_settings['custom_card_template_enabled'] : 0;
 $wrapper_class = 'ekwa-bag-carousel-wrapper' . ($custom_tpl_enabled ? ' ekwa-bag-custom-tpl' : '');
 
-// Emits the colour variables once per request; covers carousels rendered
-// outside post_content, where the wp_head hook does not fire.
-echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method
+// The colours picked in the settings screen are attached to the stylesheet
+// by enqueue_frontend_assets().
 ?>
 <div class="<?php echo esc_attr($wrapper_class); ?>" data-instance-id="<?php echo esc_attr($carousel_instance_id); ?>" data-show-labels="<?php echo esc_attr($show_labels); ?>">
     
@@ -37,14 +36,14 @@ echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutp
 
     <?php if (empty($carousel_cases)) : ?>
         <div class="ekwa-bag-carousel-empty">
-            <i class="fas fa-images"></i>
+            <i class="fas fa-images" aria-hidden="true"></i>
             <p><?php esc_html_e('No before & after cases found for this category.', 'ekwa-before-after-gallery'); ?></p>
         </div>
     <?php else : ?>
 
     <div class="ekwa-bag-carousel-container<?php echo !$show_arrows ? ' no-arrows' : ''; ?>">
         <?php if ($show_arrows) : ?>
-        <button class="ekwa-bag-carousel-arrow prev" aria-label="<?php esc_attr_e('Previous slide', 'ekwa-before-after-gallery'); ?>"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="ekwa-bag-carousel-arrow prev" aria-label="<?php esc_attr_e('Previous slide', 'ekwa-before-after-gallery'); ?>"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
         <?php endif; ?>
 
         <div class="ekwa-bag-carousel-viewport">
@@ -54,7 +53,7 @@ echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutp
         </div>
 
         <?php if ($show_arrows) : ?>
-        <button class="ekwa-bag-carousel-arrow next" aria-label="<?php esc_attr_e('Next slide', 'ekwa-before-after-gallery'); ?>"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" class="ekwa-bag-carousel-arrow next" aria-label="<?php esc_attr_e('Next slide', 'ekwa-before-after-gallery'); ?>"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         <?php endif; ?>
     </div>
 
@@ -65,7 +64,7 @@ echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutp
     <?php endif; ?>
 
     <!-- Carousel Modal -->
-    <div class="ekwa-bag-carousel-modal">
+    <div class="ekwa-bag-carousel-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="<?php esc_attr_e('Case details', 'ekwa-before-after-gallery'); ?>">
         <div class="ekwa-bag-carousel-modal-backdrop"></div>
         <div class="ekwa-bag-carousel-modal-content">
             <div class="ekwa-bag-carousel-modal-header">
@@ -73,7 +72,7 @@ echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutp
                     <div class="ekwa-bag-carousel-modal-breadcrumb"><?php esc_html_e('Category', 'ekwa-before-after-gallery'); ?></div>
                     <h2 class="ekwa-bag-carousel-modal-title"><?php esc_html_e('Treatment Title', 'ekwa-before-after-gallery'); ?></h2>
                 </div>
-                <button class="ekwa-bag-carousel-modal-close" aria-label="<?php esc_attr_e('Close', 'ekwa-before-after-gallery'); ?>"><i class="fas fa-times" aria-hidden="true"></i></button>
+                <button type="button" class="ekwa-bag-carousel-modal-close" aria-label="<?php esc_attr_e('Close', 'ekwa-before-after-gallery'); ?>"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
             <div class="ekwa-bag-carousel-modal-body">
                 <div class="ekwa-bag-carousel-modal-images">
@@ -95,13 +94,19 @@ echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutp
                         <!-- Rendered by JS -->
                     </div>
                 </div>
+                <div class="ekwa-bag-carousel-modal-video" style="display: none;">
+                    <div class="ekwa-bag-carousel-modal-video-label"><?php esc_html_e('Video', 'ekwa-before-after-gallery'); ?></div>
+                    <div class="ekwa-bag-carousel-modal-video-frame">
+                        <!-- Player rendered by JS for cases that have a video -->
+                    </div>
+                </div>
             </div>
             <div class="ekwa-bag-carousel-modal-footer">
-                <button class="ekwa-bag-carousel-modal-nav-btn prev"><i class="fas fa-chevron-left"></i> <?php esc_html_e('Previous', 'ekwa-before-after-gallery'); ?></button>
+                <button type="button" class="ekwa-bag-carousel-modal-nav-btn prev"><i class="fas fa-chevron-left" aria-hidden="true"></i> <?php esc_html_e('Previous', 'ekwa-before-after-gallery'); ?></button>
                 <div class="ekwa-bag-carousel-modal-counter">
                     <strong class="ekwa-bag-carousel-modal-current-num">1</strong> / <span class="ekwa-bag-carousel-modal-total-num">0</span>
                 </div>
-                <button class="ekwa-bag-carousel-modal-nav-btn next"><?php esc_html_e('Next', 'ekwa-before-after-gallery'); ?> <i class="fas fa-chevron-right"></i></button>
+                <button type="button" class="ekwa-bag-carousel-modal-nav-btn next"><?php esc_html_e('Next', 'ekwa-before-after-gallery'); ?> <i class="fas fa-chevron-right" aria-hidden="true"></i></button>
             </div>
         </div>
     </div>

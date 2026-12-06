@@ -22,7 +22,8 @@ $label_position = EKWA_Before_After_Gallery::sanitize_choice(
 // custom CSS keeps working; further instances get suffixed IDs to stay valid.
 $uid = $gallery_instance > 1 ? '-' . $gallery_instance : '';
 
-echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method
+// The colours picked in the settings screen are attached to the stylesheet
+// by enqueue_frontend_assets().
 ?>
 
 <div class="ekwa-bag-wrapper ekwa-bag-filter-style-<?php echo esc_attr($filter_style); ?> ekwa-bag-design-<?php echo esc_attr($card_design); ?><?php echo !empty($transparent_bg) ? ' ekwa-bag-bg-transparent' : ''; ?>"
@@ -108,6 +109,12 @@ echo $this->get_dynamic_css_tag(); // phpcs:ignore WordPress.Security.EscapeOutp
                     <div class="ekwa-bag-modal-thumbs-label"><?php esc_html_e('All Views', 'ekwa-before-after-gallery'); ?> (<span class="ekwa-bag-modal-view-count" id="ekwa-bag-modalViewCount<?php echo esc_attr($uid); ?>">0</span>)</div>
                     <div class="ekwa-bag-modal-thumbs" id="ekwa-bag-modalThumbs<?php echo esc_attr($uid); ?>">
                         <!-- Rendered by JS -->
+                    </div>
+                </div>
+                <div class="ekwa-bag-modal-video" id="ekwa-bag-modalVideo<?php echo esc_attr($uid); ?>" style="display: none;">
+                    <div class="ekwa-bag-modal-video-label"><?php esc_html_e('Video', 'ekwa-before-after-gallery'); ?></div>
+                    <div class="ekwa-bag-modal-video-frame">
+                        <!-- Player rendered by JS for cases that have a video -->
                     </div>
                 </div>
             </div>
