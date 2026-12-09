@@ -3,7 +3,7 @@ Contributors: ekwa
 Tags: before after, gallery, dental, medical, transformations, portfolio
 Requires at least: 5.0
 Tested up to: 6.8
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -85,6 +85,10 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 4. Plugin dashboard
 
 == Changelog ==
+
+= 1.6.2 =
+* Category Carousel with a single case: the card is no longer stretched across the whole carousel with the photo cropped to a thin strip. It is centred and sized to the photo, so the whole image shows, with the description underneath. A separate before/after pair sits side by side (stacked on phones).
+* Category Carousel with fewer cases than slides per view (for example two cases on a three-up carousel): the cards keep their normal width and sit in the middle, and the arrows and dots are hidden since there is nothing to slide
 
 = 1.6.1 =
 * A case's video now shows inside the case popup, under the photos, instead of behind a "Watch video" button that opened a second popup. Classic and the carousel popup scroll down to it, Split Panel and Immersive show it in the side panel, and Lightbox, Studio and Framed give it a row under the thumbnails. It never autoplays.

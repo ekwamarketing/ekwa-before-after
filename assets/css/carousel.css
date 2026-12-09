@@ -830,3 +830,81 @@
 .ekwa-bag-carousel-modal-video-frame video {
     object-fit: contain;
 }
+
+/* =============================================
+   FEWER CASES THAN SLIDES
+   .ekwa-bag-carousel-static: every case already fits, so the cards keep
+   their normal width, sit in the middle, and the arrows and dots go.
+   .ekwa-bag-carousel-single: one case (default card design). The script
+   sizes the card from the photo's own proportions so the whole photo shows
+   instead of a cropped strip; --ekwa-bag-single-h is the target height.
+   ============================================= */
+.ekwa-bag-carousel-static .ekwa-bag-carousel-container {
+    padding: 0;
+}
+
+.ekwa-bag-carousel-static .ekwa-bag-carousel-arrow,
+.ekwa-bag-carousel-static .ekwa-bag-carousel-dots {
+    display: none;
+}
+
+.ekwa-bag-carousel-static .ekwa-bag-carousel-track {
+    justify-content: center;
+    transform: none !important;
+}
+
+.ekwa-bag-carousel-wrapper.ekwa-bag-carousel-single .ekwa-bag-carousel-slide-images {
+    background: var(--ekwa-bg);
+}
+
+.ekwa-bag-carousel-wrapper.ekwa-bag-carousel-single .ekwa-bag-carousel-slide-img img {
+    width: 100%;
+    height: auto;
+    max-height: var(--ekwa-bag-single-h, 520px);
+    object-fit: contain;
+}
+
+/* No zoom on hover: it would crop the edges the card is there to show */
+.ekwa-bag-carousel-wrapper.ekwa-bag-carousel-single .ekwa-bag-carousel-slide:hover .ekwa-bag-carousel-slide-img img {
+    transform: none;
+}
+
+/* A before/after pair side by side */
+@media (min-width: 601px) {
+    .ekwa-bag-carousel-wrapper.ekwa-bag-carousel-single .ekwa-bag-carousel-slide-images:not(.ekwa-bag-carousel-combined) {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .ekwa-bag-carousel-wrapper.ekwa-bag-carousel-single .ekwa-bag-carousel-slide-images:not(.ekwa-bag-carousel-combined) .ekwa-bag-carousel-slide-img {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .ekwa-bag-carousel-wrapper.ekwa-bag-carousel-single .ekwa-bag-carousel-slide-images:not(.ekwa-bag-carousel-combined) .ekwa-bag-carousel-separator {
+        align-self: stretch;
+        width: 2px;
+        height: auto;
+    }
+}
+
+.ekwa-bag-carousel-wrapper.ekwa-bag-carousel-single .ekwa-bag-carousel-slide-content {
+    padding: 16px 20px 18px;
+}
+
+.ekwa-bag-carousel-wrapper.ekwa-bag-carousel-single .ekwa-bag-carousel-slide-title {
+    font-size: 1.05rem;
+    white-space: normal;
+}
+
+.ekwa-bag-carousel-slide-desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    margin: 2px 0 10px;
+    color: var(--ekwa-text-soft);
+    font-size: 0.85rem;
+    line-height: 1.6;
+}

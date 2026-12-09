@@ -111,6 +111,10 @@
             } else {
                 this.slidesToShow = this.slidesDesktop;
             }
+            // What the settings ask for at this width, before it is capped:
+            // fewer cases than this means nothing has to slide.
+            this.slidesConfigured = Math.max(1, this.slidesToShow);
+
             // Never show more slides than we have cases
             if (this.slidesToShow > this.cases.length) {
                 this.slidesToShow = this.cases.length;
@@ -275,6 +279,9 @@
         render() {
             if (this.cases.length === 0) return;
 
+            // A lone case gets a featured card that shows the whole photo
+            this.isSingle = this.cases.length === 1;
+
             this.renderSlides();
             this.updateSlideWidths();
             this.renderDots();
@@ -409,9 +416,15 @@
                     '</div>';
             }
 
+            // The featured single card has room for the description
+            var descHtml = (self.isSingle && c.desc && String(c.desc).trim() !== '')
+                ? '<p class="ekwa-bag-carousel-slide-desc">' + self.escHtml(c.desc) + '</p>'
+                : '';
+
             return slideImagesHtml +
                 '<div class="ekwa-bag-carousel-slide-content">' +
                     '<h3 class="ekwa-bag-carousel-slide-title">' + self.escHtml(c.title) + '</h3>' +
+                    descHtml +
                     '<div class="ekwa-bag-carousel-slide-meta">' +
                         '<span class="ekwa-bag-carousel-slide-views"><i class="fas fa-layer-group"></i> ' + c.sets.length + ' views</span>' +
                         '<span class="ekwa-bag-carousel-slide-action">View <i class="fas fa-arrow-right"></i></span>' +
@@ -423,14 +436,30 @@
             var slides = qsa('.ekwa-bag-carousel-slide', this.elTrack);
             if (!slides.length || !this.elViewport) return;
 
+            // Static: every case already fits, so there is nothing to slide.
+            // The classes go on before measuring - they drop the arrow gutters,
+            // which changes the viewport width.
+            var isStatic = this.cases.length <= this.slidesConfigured;
+            var isCustom = this.customTemplateEnabled && !!this.customCardTemplate;
+            var featured = this.isSingle && !isCustom;
+
+            this.wrapper.classList.toggle('ekwa-bag-carousel-static', isStatic);
+            this.wrapper.classList.toggle('ekwa-bag-carousel-single', featured);
+
             // Viewport is the actual visible area (inside container padding)
             var viewportWidth = this.elViewport.offsetWidth;
 
             var gap = this.gap;
-            var slidesToShow = this.slidesToShow;
+            // Static cards keep the width they would have in a full row, so
+            // two cases on a three-up carousel are not stretched to halves.
+            var slidesToShow = isStatic ? this.slidesConfigured : this.slidesToShow;
             var totalGap = gap * (slidesToShow - 1);
             // Use Math.floor to prevent fractional pixels causing overflow
             var slideWidth = Math.floor((viewportWidth - totalGap) / slidesToShow);
+
+            if (featured) {
+                slideWidth = this.featuredWidth(this.cases[0].sets[0], viewportWidth);
+            }
 
             slides.forEach(function(slide) {
                 slide.style.width = slideWidth + 'px';
@@ -447,6 +476,39 @@
             }
 
             this.goToSlide(this.currentSlide, false);
+        }
+
+        /**
+         * Width of the featured single card: wide enough to show the whole
+         * photo at the target height, never wider than the carousel or
+         * 960px and never narrower than 320px. A before/after pair sits side
+         * by side above 600px and stacked below, as the CSS does.
+         */
+        featuredWidth(set, viewportWidth) {
+            var maxW = Math.min(viewportWidth, 960);
+            var minW = Math.min(viewportWidth, 320);
+            var targetH = Math.min(520, Math.round(window.innerHeight * 0.65));
+
+            this.wrapper.style.setProperty('--ekwa-bag-single-h', targetH + 'px');
+
+            var w = set ? parseFloat(set.beforeWidth) : 0;
+            var h = set ? parseFloat(set.beforeHeight) : 0;
+            if (!w || !h || !isFinite(w) || !isFinite(h)) {
+                return Math.min(maxW, 720);
+            }
+
+            // Images are never scaled up past their own size
+            var imgH = Math.min(targetH, h);
+            var width = imgH * (w / h);
+
+            if (!set.isCombined) {
+                if (window.innerWidth <= 600) {
+                    return maxW;
+                }
+                width = width * 2 + 2; // two photos and the separator
+            }
+
+            return Math.round(Math.max(minW, Math.min(maxW, width)));
         }
 
         renderDots() {
