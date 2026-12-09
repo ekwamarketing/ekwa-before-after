@@ -12,8 +12,6 @@
         return (parent || document).querySelectorAll(selector);
     }
 
-    var FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, iframe, video[controls], [tabindex]:not([tabindex="-1"])';
-
     class EKWACategoryCarousel {
         constructor(wrapper) {
             this.wrapper = wrapper;
@@ -33,13 +31,8 @@
             this.slideWidth = 0;
             this.gap = 20;
 
-            // Modal state
-            this.currentCase = null;
-            this.currentCaseIdx = 0;
-            this.currentViewIdx = 0;
             this.categoryTree = {};
-            this.lastFocused = null;
-            this.videoKey = null;
+            this.modal = null;
 
             // Filter state
             this.allCases = [];
@@ -86,6 +79,8 @@
                 return;
             }
 
+            this.initModal(data);
+
             // Render category filter tabs if enabled
             if (this.showCategoryFilter) {
                 this.renderCategoryFilter();
@@ -128,44 +123,24 @@
             this.elPrev = qs('.ekwa-bag-carousel-arrow.prev', this.wrapper);
             this.elNext = qs('.ekwa-bag-carousel-arrow.next', this.wrapper);
             this.elDots = qs('.ekwa-bag-carousel-dots', this.wrapper);
-            this.elModal = qs('.ekwa-bag-carousel-modal', this.wrapper);
+            this.elModal = qs('.ekwa-bag-modal', this.wrapper);
             this.elFilterTabs = qs('.ekwa-bag-carousel-filter-tabs', this.wrapper);
-
-            this.portalModal();
-
-            this.elModalBody = this.elModal ? qs('.ekwa-bag-carousel-modal-body', this.elModal) : null;
-            this.elModalVideo = this.elModal ? qs('.ekwa-bag-carousel-modal-video', this.elModal) : null;
-
-            // Markup from before 1.6.1 (a page cache can still serve it)
-            // has no video section; add one after the thumbnails.
-            if (!this.elModalVideo && this.elModalBody) {
-                this.elModalVideo = document.createElement('div');
-                this.elModalVideo.className = 'ekwa-bag-carousel-modal-video';
-                this.elModalVideo.style.display = 'none';
-                this.elModalVideo.innerHTML = '<div class="ekwa-bag-carousel-modal-video-label">Video</div>' +
-                    '<div class="ekwa-bag-carousel-modal-video-frame"></div>';
-                this.elModalBody.appendChild(this.elModalVideo);
-            }
-            this.elModalVideoFrame = this.elModalVideo ? qs('.ekwa-bag-carousel-modal-video-frame', this.elModalVideo) : null;
         }
 
-        /**
-         * Move the popup out to <body>, as the gallery does with its own.
-         *
-         * Inside the page a theme container with its own stacking context
-         * (a z-index, transform or filter) can leave a sticky header on top
-         * of the popup, however high the popup's z-index is.
-         * .ekwa-bag-carousel-modal-portal gives it back the colours and
-         * reset it no longer inherits from the carousel wrapper.
-         */
-        portalModal() {
-            if (!this.elModal || this.elModal.parentNode === document.body) {
+        // The case popup is the gallery's (assets/js/modal.js), so both
+        // shortcodes open cases the same way and in the same layout.
+        initModal(data) {
+            if (!this.elModal || typeof window.EKWABagModal !== 'function') {
                 return;
             }
 
-            this.elModal.classList.add('ekwa-bag-carousel-modal-portal');
-            this.elModal.setAttribute('data-instance-id', this.instanceId);
-            document.body.appendChild(this.elModal);
+            this.modal = new window.EKWABagModal(this.elModal, {
+                layout: data.modalLayout,
+                showLabels: this.showLabels,
+                showCaseTitle: data.showCaseTitle,
+                categories: this.categoryTree,
+                source: this.wrapper
+            });
         }
 
         renderCategoryFilter() {
@@ -663,38 +638,6 @@
                 });
             }
 
-            // Modal events
-            if (this.elModal) {
-                var closeBtn = qs('.ekwa-bag-carousel-modal-close', this.elModal);
-                var backdrop = qs('.ekwa-bag-carousel-modal-backdrop', this.elModal);
-                var prevBtn = qs('.ekwa-bag-carousel-modal-nav-btn.prev', this.elModal);
-                var nextBtn = qs('.ekwa-bag-carousel-modal-nav-btn.next', this.elModal);
-
-                if (closeBtn) closeBtn.addEventListener('click', function() { self.closeModal(); });
-                if (backdrop) backdrop.addEventListener('click', function() { self.closeModal(); });
-                if (prevBtn) prevBtn.addEventListener('click', function() { self.navCase(-1); });
-                if (nextBtn) nextBtn.addEventListener('click', function() { self.navCase(1); });
-            }
-
-            // Keyboard events
-            document.addEventListener('keydown', function(e) {
-                if (!self.elModal || !self.elModal.classList.contains('active')) return;
-
-                // The arrow keys seek a focused video player rather than
-                // jumping to the next case.
-                var inPlayer = !!(e.target && e.target.closest && e.target.closest('.ekwa-bag-carousel-modal-video'));
-
-                if (e.key === 'Escape') {
-                    self.closeModal();
-                } else if (e.key === 'ArrowLeft' && !inPlayer) {
-                    self.navCase(-1);
-                } else if (e.key === 'ArrowRight' && !inPlayer) {
-                    self.navCase(1);
-                } else if (e.key === 'Tab') {
-                    self.trapFocus(e);
-                }
-            });
-
             // Resize handler - recalculate responsive breakpoints
             var resizeTimeout;
             window.addEventListener('resize', function() {
@@ -740,224 +683,14 @@
             });
         }
 
-        // ===== Modal Methods =====
-
+        // Opens on the case as it appears in the slider (after any filter)
         openModal(id) {
-            var idx = this.cases.findIndex(function(c) { return c.id === id; });
+            if (!this.modal) return;
 
-            if (idx === -1 || !this.elModal) return;
-
-            this.currentCaseIdx = idx;
-            this.currentCase = this.cases[idx];
-            this.currentViewIdx = 0;
-            this.lastFocused = document.activeElement;
-
-            this.elModal.classList.add('active');
-            this.elModal.setAttribute('aria-hidden', 'false');
-            document.body.style.overflow = 'hidden';
-            this.resetModalScroll();
-            this.updateModal();
-
-            var closeBtn = qs('.ekwa-bag-carousel-modal-close', this.elModal);
-            if (closeBtn) closeBtn.focus();
-        }
-
-        closeModal() {
-            if (!this.elModal) return;
-
-            this.clearModalVideo();
-            this.elModal.classList.remove('active');
-            this.elModal.setAttribute('aria-hidden', 'true');
-            document.body.style.overflow = '';
-
-            if (this.lastFocused && typeof this.lastFocused.focus === 'function') {
-                this.lastFocused.focus();
+            var index = this.cases.findIndex(function(c) { return c.id === id; });
+            if (index !== -1) {
+                this.modal.open(this.cases, index);
             }
-            this.lastFocused = null;
-        }
-
-        // Keeps Tab inside the open popup
-        trapFocus(e) {
-            var content = qs('.ekwa-bag-carousel-modal-content', this.elModal);
-            if (!content) return;
-
-            var focusable = Array.prototype.slice.call(qsa(FOCUSABLE, content)).filter(function(el) {
-                return el.offsetParent !== null;
-            });
-            if (!focusable.length) return;
-
-            var first = focusable[0];
-            var last = focusable[focusable.length - 1];
-
-            if (!content.contains(document.activeElement)) {
-                e.preventDefault();
-                first.focus();
-            } else if (e.shiftKey && document.activeElement === first) {
-                e.preventDefault();
-                last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-                e.preventDefault();
-                first.focus();
-            }
-        }
-
-        updateModal() {
-            var self = this;
-            var c = this.currentCase;
-            if (!c) return;
-
-            var view = c.sets[this.currentViewIdx];
-            if (!view) return;
-            var isCombined = view.isCombined || false;
-
-            // Breadcrumb
-            var mainCatLabel = '';
-            var subCatLabel = '';
-            if (this.categoryTree[c.mainCat]) {
-                mainCatLabel = this.categoryTree[c.mainCat].label || '';
-                var subCats = this.categoryTree[c.mainCat].subCats || [];
-                var subObj = subCats.find(function(s) { return s.key === c.subCat; });
-                subCatLabel = subObj ? subObj.label : '';
-            }
-
-            var breadcrumb = qs('.ekwa-bag-carousel-modal-breadcrumb', this.elModal);
-            var title = qs('.ekwa-bag-carousel-modal-title', this.elModal);
-            var desc = qs('.ekwa-bag-carousel-modal-desc', this.elModal);
-            var images = qs('.ekwa-bag-carousel-modal-images', this.elModal);
-            var beforeImg = qs('.ekwa-bag-carousel-modal-before', this.elModal);
-            var afterImg = qs('.ekwa-bag-carousel-modal-after', this.elModal);
-            var viewCount = qs('.ekwa-bag-carousel-modal-view-count', this.elModal);
-            var currentNum = qs('.ekwa-bag-carousel-modal-current-num', this.elModal);
-            var totalNum = qs('.ekwa-bag-carousel-modal-total-num', this.elModal);
-            var thumbsEl = qs('.ekwa-bag-carousel-modal-thumbs', this.elModal);
-            var prevBtn = qs('.ekwa-bag-carousel-modal-nav-btn.prev', this.elModal);
-            var nextBtn = qs('.ekwa-bag-carousel-modal-nav-btn.next', this.elModal);
-
-            if (breadcrumb) breadcrumb.textContent = mainCatLabel + (subCatLabel ? ' \u203A ' + subCatLabel : '');
-            if (title) title.textContent = c.title;
-            if (desc) {
-                var hasDesc = c.desc && String(c.desc).trim() !== '';
-                desc.innerHTML = hasDesc ? '<p>' + this.escHtml(c.desc) + '</p>' : '';
-                desc.style.display = hasDesc ? '' : 'none';
-            }
-
-            // Handle combined vs separate images
-            if (images) {
-                images.classList.toggle('ekwa-bag-carousel-combined-modal', isCombined);
-                images.classList.toggle('ekwa-bag-carousel-no-labels', !this.showLabels);
-            }
-            if (beforeImg) {
-                beforeImg.src = view.before;
-                beforeImg.alt = view.beforeAlt || (isCombined ? 'Combined Before/After' : 'Before');
-            }
-            if (afterImg && !isCombined) {
-                afterImg.src = view.after;
-                afterImg.alt = view.afterAlt || 'After';
-            }
-
-            if (viewCount) viewCount.textContent = c.sets.length;
-            if (currentNum) currentNum.textContent = this.currentCaseIdx + 1;
-            if (totalNum) totalNum.textContent = this.cases.length;
-
-            // Thumbnails
-            if (thumbsEl) {
-                var thumbsHtml = '';
-                c.sets.forEach(function(s, i) {
-                    var thumbCombined = s.isCombined || false;
-                    var active = i === self.currentViewIdx;
-                    var open = '<button type="button" class="ekwa-bag-carousel-modal-thumb' +
-                        (thumbCombined ? ' ekwa-bag-carousel-modal-combined-thumb' : '') + (active ? ' active' : '') + '"' +
-                        ' data-idx="' + i + '" aria-label="View ' + (i + 1) + '" aria-pressed="' + (active ? 'true' : 'false') + '">';
-
-                    if (thumbCombined) {
-                        var tbWH = (s.beforeWidth && s.beforeHeight) ? ' width="' + parseInt(s.beforeWidth) + '" height="' + parseInt(s.beforeHeight) + '"' : '';
-                        thumbsHtml += open +
-                            '<img src="' + self.escUrl(s.before) + '" alt="' + self.escAttr(s.beforeAlt || 'View') + '"' + tbWH + '>' +
-                            '</button>';
-                    } else {
-                        var tbBWH = (s.beforeWidth && s.beforeHeight) ? ' width="' + parseInt(s.beforeWidth) + '" height="' + parseInt(s.beforeHeight) + '"' : '';
-                        var tbAWH = (s.afterWidth && s.afterHeight) ? ' width="' + parseInt(s.afterWidth) + '" height="' + parseInt(s.afterHeight) + '"' : '';
-                        thumbsHtml += open +
-                            '<img src="' + self.escUrl(s.before) + '" alt="' + self.escAttr(s.beforeAlt || 'Before') + '"' + tbBWH + '>' +
-                            '<img src="' + self.escUrl(s.after) + '" alt="' + self.escAttr(s.afterAlt || 'After') + '"' + tbAWH + '>' +
-                            '</button>';
-                    }
-                });
-                thumbsEl.innerHTML = thumbsHtml;
-
-                // Bind thumbnail clicks. The strip is rebuilt, so focus goes
-                // back to the thumbnail that was picked.
-                qsa('.ekwa-bag-carousel-modal-thumb', thumbsEl).forEach(function(thumb) {
-                    thumb.addEventListener('click', function() {
-                        var idx = parseInt(this.dataset.idx, 10) || 0;
-                        self.currentViewIdx = idx;
-                        self.updateModal();
-
-                        var picked = qs('.ekwa-bag-carousel-modal-thumb[data-idx="' + idx + '"]', thumbsEl);
-                        if (picked) picked.focus();
-                    });
-                });
-            }
-
-            // Nav buttons
-            if (prevBtn) prevBtn.disabled = this.currentCaseIdx === 0;
-            if (nextBtn) nextBtn.disabled = this.currentCaseIdx === this.cases.length - 1;
-
-            this.renderModalVideo();
-        }
-
-        // ===== Case video: shown in the popup itself, under the thumbnails =====
-
-        // Builds the player for the current case, or hides the section when
-        // the case has none. Switching between a case's photo sets keeps the
-        // same player, so a video that is playing carries on.
-        renderModalVideo() {
-            if (!this.elModalVideo || !this.elModalVideoFrame) return;
-
-            var c = this.currentCase;
-            var video = c && c.video;
-            if (!video || !video.src) {
-                this.clearModalVideo();
-                return;
-            }
-
-            var key = c.id + '|' + video.src;
-            if (this.videoKey !== key) {
-                if (video.type === 'file') {
-                    this.elModalVideoFrame.innerHTML = '<video src="' + this.escUrl(video.src) + '" controls playsinline preload="metadata"></video>';
-                } else {
-                    this.elModalVideoFrame.innerHTML = '<iframe src="' + this.escUrl(video.src) + '"' +
-                        ' title="' + this.escAttr(c.title ? 'Video: ' + c.title : 'Case video') + '"' +
-                        ' loading="lazy" allow="autoplay; fullscreen; picture-in-picture; encrypted-media"' +
-                        ' allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-                }
-                this.videoKey = key;
-            }
-
-            this.elModalVideo.style.display = '';
-        }
-
-        // Emptying the frame is what stops the playback
-        clearModalVideo() {
-            if (this.elModalVideoFrame) this.elModalVideoFrame.innerHTML = '';
-            if (this.elModalVideo) this.elModalVideo.style.display = 'none';
-            this.videoKey = null;
-        }
-
-        // Back to the photos - the popup may have been scrolled to the video
-        resetModalScroll() {
-            if (this.elModalBody) this.elModalBody.scrollTop = 0;
-        }
-
-        navCase(dir) {
-            var next = this.currentCaseIdx + dir;
-            if (next < 0 || next >= this.cases.length) return;
-
-            this.currentCaseIdx = next;
-            this.currentCase = this.cases[next];
-            this.currentViewIdx = 0;
-            this.resetModalScroll();
-            this.updateModal();
         }
     }
 

@@ -450,7 +450,7 @@ if ($settings['watermark_enabled']) {
                 <div class="ekwa-bag-settings-row ekwa-bag-settings-row-stack">
                     <label><?php esc_html_e('Case Popup Layout', 'ekwa-before-after-gallery'); ?></label>
                     <div class="ekwa-bag-field">
-                        <span class="description" style="margin-top:0;margin-bottom:14px;"><?php esc_html_e('How a case opens when a visitor clicks a card. Every layout except Classic gives the photo most of the screen. On phones, Split Panel and Immersive fall back to the Classic stack.', 'ekwa-before-after-gallery'); ?></span>
+                        <span class="description" style="margin-top:0;margin-bottom:14px;"><?php esc_html_e('How a case opens when a visitor clicks a card, in the gallery and in the category carousel. Every layout except Classic gives the photo most of the screen. On phones, Split Panel and Immersive fall back to the Classic stack.', 'ekwa-before-after-gallery'); ?></span>
                         <div class="ekwa-bag-design-grid ekwa-bag-design-grid-filters">
                             <?php foreach ($modal_layout_options as $key => $option) : ?>
                             <label class="ekwa-bag-design-option" data-modal-layout="<?php echo esc_attr($key); ?>">

@@ -63,53 +63,12 @@ $wrapper_class = 'ekwa-bag-carousel-wrapper' . ($custom_tpl_enabled ? ' ekwa-bag
     </div>
     <?php endif; ?>
 
-    <!-- Carousel Modal -->
-    <div class="ekwa-bag-carousel-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="<?php esc_attr_e('Case details', 'ekwa-before-after-gallery'); ?>">
-        <div class="ekwa-bag-carousel-modal-backdrop"></div>
-        <div class="ekwa-bag-carousel-modal-content">
-            <div class="ekwa-bag-carousel-modal-header">
-                <div class="ekwa-bag-carousel-modal-header-info">
-                    <div class="ekwa-bag-carousel-modal-breadcrumb"><?php esc_html_e('Category', 'ekwa-before-after-gallery'); ?></div>
-                    <h2 class="ekwa-bag-carousel-modal-title"><?php esc_html_e('Treatment Title', 'ekwa-before-after-gallery'); ?></h2>
-                </div>
-                <button type="button" class="ekwa-bag-carousel-modal-close" aria-label="<?php esc_attr_e('Close', 'ekwa-before-after-gallery'); ?>"><i class="fas fa-times" aria-hidden="true"></i></button>
-            </div>
-            <div class="ekwa-bag-carousel-modal-body">
-                <div class="ekwa-bag-carousel-modal-images">
-                    <div class="ekwa-bag-carousel-modal-img-box">
-                        <img class="ekwa-bag-carousel-modal-before" src="" alt="<?php esc_attr_e('Before', 'ekwa-before-after-gallery'); ?>">
-                        <span class="ekwa-bag-carousel-modal-img-tag"><?php esc_html_e('Before', 'ekwa-before-after-gallery'); ?></span>
-                    </div>
-                    <div class="ekwa-bag-carousel-modal-img-box after">
-                        <img class="ekwa-bag-carousel-modal-after" src="" alt="<?php esc_attr_e('After', 'ekwa-before-after-gallery'); ?>">
-                        <span class="ekwa-bag-carousel-modal-img-tag"><?php esc_html_e('After', 'ekwa-before-after-gallery'); ?></span>
-                    </div>
-                </div>
-                <div class="ekwa-bag-carousel-modal-desc">
-                    <p><?php esc_html_e('Description here...', 'ekwa-before-after-gallery'); ?></p>
-                </div>
-                <div class="ekwa-bag-carousel-modal-thumbs-section">
-                    <div class="ekwa-bag-carousel-modal-thumbs-label"><?php esc_html_e('All Views', 'ekwa-before-after-gallery'); ?> (<span class="ekwa-bag-carousel-modal-view-count">0</span>)</div>
-                    <div class="ekwa-bag-carousel-modal-thumbs">
-                        <!-- Rendered by JS -->
-                    </div>
-                </div>
-                <div class="ekwa-bag-carousel-modal-video" style="display: none;">
-                    <div class="ekwa-bag-carousel-modal-video-label"><?php esc_html_e('Video', 'ekwa-before-after-gallery'); ?></div>
-                    <div class="ekwa-bag-carousel-modal-video-frame">
-                        <!-- Player rendered by JS for cases that have a video -->
-                    </div>
-                </div>
-            </div>
-            <div class="ekwa-bag-carousel-modal-footer">
-                <button type="button" class="ekwa-bag-carousel-modal-nav-btn prev"><i class="fas fa-chevron-left" aria-hidden="true"></i> <?php esc_html_e('Previous', 'ekwa-before-after-gallery'); ?></button>
-                <div class="ekwa-bag-carousel-modal-counter">
-                    <strong class="ekwa-bag-carousel-modal-current-num">1</strong> / <span class="ekwa-bag-carousel-modal-total-num">0</span>
-                </div>
-                <button type="button" class="ekwa-bag-carousel-modal-nav-btn next"><?php esc_html_e('Next', 'ekwa-before-after-gallery'); ?> <i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-            </div>
-        </div>
-    </div>
+    <!-- Case popup: the same one the gallery uses -->
+    <?php
+    $modal_uid = '-carousel-' . $carousel_instance_id;
+    $modal_transparent = isset($settings['transparent_bg']) ? $settings['transparent_bg'] : 1;
+    include EKWA_BAG_PLUGIN_DIR . 'includes/frontend/modal-template.php';
+    ?>
 
     <?php endif; ?>
 </div>

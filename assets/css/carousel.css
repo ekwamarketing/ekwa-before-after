@@ -1,7 +1,6 @@
 /**
  * EKWA Before After Gallery - Category Carousel Styles
  */
-
 .ekwa-bag-carousel-wrapper {
     --ekwa-bg: #f5f3f0;
     --ekwa-card-bg: #ffffff;
@@ -34,40 +33,6 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-}
-
-/* The script moves the popup out to <body> so sticky headers and other
-   theme chrome cannot cover it. Out there it no longer inherits from
-   .ekwa-bag-carousel-wrapper, so it carries its own palette and reset. The
-   settings colours override the palette.
-   This is deliberately not the gallery popup's .ekwa-bag-modal-portal: with
-   both shortcodes on one page, a reset shared between the two stylesheets
-   would load after one popup's own rules and strip their spacing. */
-.ekwa-bag-carousel-modal-portal {
-    --ekwa-bg: #f5f3f0;
-    --ekwa-card-bg: #ffffff;
-    --ekwa-text: #1a1a1a;
-    --ekwa-text-soft: #777777;
-    --ekwa-accent: #c9a87c;
-    --ekwa-accent-dark: #b08d5b;
-    --ekwa-border: #e8e4df;
-    --ekwa-shadow: 0 8px 30px rgba(0,0,0,0.06);
-    --ekwa-shadow-hover: 0 20px 50px rgba(0,0,0,0.12);
-    font-family: inherit;
-    color: var(--ekwa-text);
-    line-height: 1.6;
-}
-
-.ekwa-bag-carousel-modal-portal * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-.ekwa-bag-carousel-modal-portal button,
-.ekwa-bag-carousel-modal-portal select,
-.ekwa-bag-carousel-modal-portal input {
-    font-family: inherit;
 }
 
 /* Carousel Title */
@@ -381,273 +346,6 @@
     display: block;
 }
 
-/* =============================================
-   Carousel Modal - reuses main gallery modal
-   ============================================= */
-.ekwa-bag-carousel-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    /* Compared against the page's root stacking context once the script
-       has moved the popup to <body>; matches the gallery popup. */
-    z-index: 2147483000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    visibility: hidden;
-    opacity: 0;
-    transition: all 0.3s ease;
-}
-
-.ekwa-bag-carousel-modal.active {
-    visibility: visible;
-    opacity: 1;
-}
-
-.ekwa-bag-carousel-modal-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,0.7);
-}
-
-.ekwa-bag-carousel-modal-content {
-    position: relative;
-    background: var(--ekwa-card-bg, #fff);
-    border-radius: 16px;
-    max-width: 900px;
-    width: 95%;
-    max-height: 90vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transform: scale(0.95);
-    transition: transform 0.3s ease;
-}
-
-.ekwa-bag-carousel-modal.active .ekwa-bag-carousel-modal-content {
-    transform: scale(1);
-}
-
-/* Modal Header */
-.ekwa-bag-carousel-modal-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--ekwa-border, #e8e4df);
-}
-
-.ekwa-bag-carousel-modal-header-info {
-    flex: 1;
-}
-
-.ekwa-bag-carousel-modal-breadcrumb {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--ekwa-accent, #c9a87c);
-    margin-bottom: 4px;
-}
-
-.ekwa-bag-carousel-modal-title {
-    font-family: inherit;
-    font-size: 1.3rem;
-    font-weight: 400;
-    color: var(--ekwa-text, #1a1a1a);
-}
-
-.ekwa-bag-carousel-modal-close {
-    background: none;
-    border: none;
-    font-size: 1.2rem;
-    cursor: pointer;
-    color: var(--ekwa-text-soft, #777);
-    padding: 4px 8px;
-    border-radius: 8px;
-    transition: all 0.2s;
-}
-
-.ekwa-bag-carousel-modal-close:hover {
-    background: rgba(0,0,0,0.05);
-}
-
-/* Modal Body */
-.ekwa-bag-carousel-modal-body {
-    overflow-y: auto;
-    padding: 20px 24px;
-}
-
-/* Modal Images */
-.ekwa-bag-carousel-modal-images {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 16px;
-}
-
-.ekwa-bag-carousel-modal-img-box {
-    position: relative;
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-.ekwa-bag-carousel-modal-img-box img {
-    width: 100%;
-    height: auto;
-    display: block;
-}
-
-.ekwa-bag-carousel-modal-img-tag {
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    background: rgba(0,0,0,0.65);
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 4px 10px;
-    border-radius: 4px;
-}
-
-.ekwa-bag-carousel-modal-img-box.after .ekwa-bag-carousel-modal-img-tag {
-    background: var(--ekwa-accent, #c9a87c);
-}
-
-/* Combined Image Mode - Modal */
-.ekwa-bag-carousel-modal-images.ekwa-bag-carousel-combined-modal {
-    grid-template-columns: 1fr;
-}
-
-.ekwa-bag-carousel-modal-images.ekwa-bag-carousel-combined-modal .ekwa-bag-carousel-modal-img-box.after {
-    display: none;
-}
-
-.ekwa-bag-carousel-modal-images.ekwa-bag-carousel-combined-modal .ekwa-bag-carousel-modal-img-tag {
-    display: none;
-}
-
-/* Hide labels when disabled */
-.ekwa-bag-carousel-modal-images.ekwa-bag-carousel-no-labels .ekwa-bag-carousel-modal-img-tag {
-    display: none;
-}
-
-/* Modal Description */
-.ekwa-bag-carousel-modal-desc {
-    padding: 12px 0;
-    max-height: 120px;
-    overflow-y: auto;
-}
-
-.ekwa-bag-carousel-modal-desc p {
-    color: var(--ekwa-text-soft, #777);
-    font-size: 0.9rem;
-    line-height: 1.7;
-}
-
-/* Modal Thumbnails */
-.ekwa-bag-carousel-modal-thumbs-section {
-    margin-top: 12px;
-}
-
-.ekwa-bag-carousel-modal-thumbs-label {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--ekwa-text-soft, #777);
-    margin-bottom: 10px;
-    font-weight: 600;
-}
-
-.ekwa-bag-carousel-modal-thumbs {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-}
-
-.ekwa-bag-carousel-modal-thumb {
-    flex: 0 0 auto;
-    display: flex;
-    gap: 2px;
-    padding: 0;
-    background: none;
-    border-radius: 6px;
-    overflow: hidden;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: border-color 0.2s;
-    font: inherit;
-    -webkit-appearance: none;
-    appearance: none;
-}
-
-.ekwa-bag-carousel-modal-thumb:hover {
-    border-color: var(--ekwa-border, #e8e4df);
-}
-
-.ekwa-bag-carousel-modal-thumb.active {
-    border-color: var(--ekwa-accent, #c9a87c);
-}
-
-.ekwa-bag-carousel-modal-thumb img {
-    width: 50px;
-    height: 50px;
-    object-fit: cover;
-    display: block;
-}
-
-.ekwa-bag-carousel-modal-combined-thumb img {
-    width: 100px;
-    height: 50px;
-}
-
-/* Modal Footer */
-.ekwa-bag-carousel-modal-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 24px;
-    border-top: 1px solid var(--ekwa-border, #e8e4df);
-}
-
-.ekwa-bag-carousel-modal-nav-btn {
-    background: none;
-    border: 1px solid var(--ekwa-border, #e8e4df);
-    padding: 8px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.85rem;
-    color: var(--ekwa-text, #1a1a1a);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s;
-}
-
-.ekwa-bag-carousel-modal-nav-btn:hover:not(:disabled) {
-    background: var(--ekwa-accent, #c9a87c);
-    color: #fff;
-    border-color: var(--ekwa-accent, #c9a87c);
-}
-
-.ekwa-bag-carousel-modal-nav-btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-.ekwa-bag-carousel-modal-counter {
-    font-size: 0.85rem;
-    color: var(--ekwa-text-soft, #777);
-}
-
-.ekwa-bag-carousel-modal-counter strong {
-    color: var(--ekwa-text, #1a1a1a);
-}
-
 /* Responsive */
 @media (max-width: 1024px) {
     .ekwa-bag-carousel-container {
@@ -675,15 +373,6 @@
     .ekwa-bag-carousel-slide-img img {
         height: 120px;
     }
-
-    .ekwa-bag-carousel-modal-content {
-        width: 98%;
-        max-height: 95vh;
-    }
-
-    .ekwa-bag-carousel-modal-images {
-        grid-template-columns: 1fr;
-    }
 }
 
 @media (max-width: 480px) {
@@ -706,42 +395,10 @@
    arrows show even when the theme does not load Font Awesome. The <i> tags
    stay in the markup for any custom CSS that targets them, but are hidden.
    ============================================= */
-.ekwa-bag-carousel-modal-close i,
-.ekwa-bag-carousel-modal-nav-btn i,
 .ekwa-bag-carousel-arrow i {
     display: none;
 }
 
-.ekwa-bag-carousel-modal-close {
-    position: relative;
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-}
-
-.ekwa-bag-carousel-modal-close::before,
-.ekwa-bag-carousel-modal-close::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 16px;
-    height: 2px;
-    background: currentColor;
-    border-radius: 1px;
-}
-
-.ekwa-bag-carousel-modal-close::before {
-    transform: translate(-50%, -50%) rotate(45deg);
-}
-
-.ekwa-bag-carousel-modal-close::after {
-    transform: translate(-50%, -50%) rotate(-45deg);
-}
-
-.ekwa-bag-carousel-modal-nav-btn.prev::before,
-.ekwa-bag-carousel-modal-nav-btn.next::after,
 .ekwa-bag-carousel-arrow::before {
     content: '';
     flex-shrink: 0;
@@ -751,12 +408,10 @@
     border-left: 2px solid currentColor;
 }
 
-.ekwa-bag-carousel-modal-nav-btn.prev::before,
 .ekwa-bag-carousel-arrow.prev::before {
     transform: translateX(2px) rotate(-45deg);
 }
 
-.ekwa-bag-carousel-modal-nav-btn.next::after,
 .ekwa-bag-carousel-arrow.next::before {
     transform: translateX(-2px) rotate(135deg);
 }
@@ -772,63 +427,9 @@
 .ekwa-bag-carousel-slide:focus-visible,
 .ekwa-bag-carousel-arrow:focus-visible,
 .ekwa-bag-carousel-dot:focus-visible,
-.ekwa-bag-carousel-filter-tab:focus-visible,
-.ekwa-bag-carousel-modal-close:focus-visible,
-.ekwa-bag-carousel-modal-nav-btn:focus-visible,
-.ekwa-bag-carousel-modal-thumb:focus-visible {
+.ekwa-bag-carousel-filter-tab:focus-visible {
     outline: 2px solid var(--ekwa-accent-dark, #b08d5b);
     outline-offset: 2px;
-}
-
-/* =============================================
-   CASE VIDEO
-   Shown in the popup itself, under the thumbnails; the popup scrolls
-   down to it. A 16:9 box, whatever the video, so the layout does not
-   jump when the player loads.
-   ============================================= */
-.ekwa-bag-carousel-modal-video {
-    margin-top: 16px;
-}
-
-.ekwa-bag-carousel-modal-video-label {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--ekwa-text-soft, #777);
-    margin-bottom: 10px;
-    font-weight: 600;
-}
-
-.ekwa-bag-carousel-modal-video-frame {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: #000;
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-@supports not (aspect-ratio: 16 / 9) {
-    .ekwa-bag-carousel-modal-video-frame {
-        height: 0;
-        padding-top: 56.25%;
-    }
-}
-
-.ekwa-bag-carousel-modal-video-frame iframe,
-.ekwa-bag-carousel-modal-video-frame video {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    background: #000;
-}
-
-.ekwa-bag-carousel-modal-video-frame video {
-    object-fit: contain;
 }
 
 /* =============================================

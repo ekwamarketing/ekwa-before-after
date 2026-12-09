@@ -3,7 +3,7 @@
  * Plugin Name: EKWA Before After Gallery
  * Plugin URI: https://ekwa.com
  * Description: A beautiful before and after gallery with stacked card design for dental and medical practices.
- * Version: 1.6.2
+ * Version: 1.6.3
  * Author: EKWA
  * Author URI: https://ekwa.com
  * License: GPL v2 or later
@@ -50,7 +50,7 @@ $GLOBALS['ekwa_bag_update_checker'] = $myUpdateChecker;
 
 
 //  plugin constants
-define('EKWA_BAG_VERSION', '1.6.2');
+define('EKWA_BAG_VERSION', '1.6.3');
 define('EKWA_BAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('EKWA_BAG_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -499,23 +499,54 @@ class EKWA_Before_After_Gallery {
      * interaction. Galleries already inside the viewport on load are started
      * straight away, so an above-the-fold gallery never sits empty.
      */
-    private function get_interaction_loader($src, $selector) {
+    private function get_interaction_loader($srcs, $selector) {
+        // async=false keeps dynamically added scripts in insertion order, so
+        // the shared popup script always runs before the one that uses it.
         return sprintf(
             '(function(){var s=%s,sel=%s,done=false,' .
             'ev=["mousemove","scroll","click","touchstart","keydown","wheel"];' .
             'function go(){if(done){return;}done=true;' .
             'ev.forEach(function(n){window.removeEventListener(n,go);});' .
-            'var el=document.createElement("script");el.src=s;el.async=false;' .
-            '(document.body||document.head).appendChild(el);}' .
+            's.forEach(function(src){var el=document.createElement("script");el.src=src;el.async=false;' .
+            '(document.body||document.head).appendChild(el);});}' .
             'ev.forEach(function(n){window.addEventListener(n,go,{passive:true});});' .
             'function inView(){var w=document.querySelector(sel);if(!w){return;}' .
             'var h=window.innerHeight||document.documentElement.clientHeight;' .
             'if(w.getBoundingClientRect().top<h){go();}}' .
             'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",inView);}else{inView();}' .
             '})();',
-            wp_json_encode($src),
+            wp_json_encode(array_values((array) $srcs)),
             wp_json_encode($selector)
         );
+    }
+
+    /**
+     * Queue the shared case popup's stylesheet and script.
+     *
+     * With "Delay JavaScript" on, the script is not queued here: the
+     * interaction loader of each display mode fetches it first.
+     */
+    private function enqueue_modal_assets() {
+        static $done = false;
+
+        if ($done) {
+            return;
+        }
+        $done = true;
+
+        $perf = $this->get_perf_settings();
+
+        if ($perf['inline_css']) {
+            wp_register_style('ekwa-bag-modal', false, array(), EKWA_BAG_VERSION);
+            wp_enqueue_style('ekwa-bag-modal');
+            wp_add_inline_style('ekwa-bag-modal', $this->get_asset_contents('assets/css/modal.css'));
+        } else {
+            wp_enqueue_style('ekwa-bag-modal', EKWA_BAG_PLUGIN_URL . 'assets/css/modal.css', array(), EKWA_BAG_VERSION);
+        }
+
+        if (!$perf['defer_js']) {
+            wp_register_script('ekwa-bag-modal', EKWA_BAG_PLUGIN_URL . 'assets/js/modal.js', array(), EKWA_BAG_VERSION, true);
+        }
     }
 
     /**
@@ -542,13 +573,17 @@ class EKWA_Before_After_Gallery {
         // No webfont or icon-font requests: the gallery inherits the site's
         // typography and uses the Font Awesome the theme already loads.
 
+        // The case popup is shared by both shortcodes: its stylesheet and
+        // script are queued once and each display mode depends on them.
+        $this->enqueue_modal_assets();
+
         // Stylesheet - inlined or linked
         if ($perf['inline_css']) {
-            wp_register_style($handle, false, array(), EKWA_BAG_VERSION);
+            wp_register_style($handle, false, array('ekwa-bag-modal'), EKWA_BAG_VERSION);
             wp_enqueue_style($handle);
             wp_add_inline_style($handle, $this->get_asset_contents($css_file));
         } else {
-            wp_enqueue_style($handle, EKWA_BAG_PLUGIN_URL . $css_file, array(), EKWA_BAG_VERSION);
+            wp_enqueue_style($handle, EKWA_BAG_PLUGIN_URL . $css_file, array('ekwa-bag-modal'), EKWA_BAG_VERSION);
         }
 
         // Script - deferred until interaction, or linked as usual.
@@ -559,11 +594,14 @@ class EKWA_Before_After_Gallery {
             wp_enqueue_script($handle);
             wp_add_inline_script(
                 $handle,
-                $this->get_interaction_loader(EKWA_BAG_PLUGIN_URL . $js_file . '?ver=' . EKWA_BAG_VERSION, $selector),
+                $this->get_interaction_loader(array(
+                    EKWA_BAG_PLUGIN_URL . 'assets/js/modal.js?ver=' . EKWA_BAG_VERSION,
+                    EKWA_BAG_PLUGIN_URL . $js_file . '?ver=' . EKWA_BAG_VERSION,
+                ), $selector),
                 'after'
             );
         } else {
-            wp_enqueue_script($handle, EKWA_BAG_PLUGIN_URL . $js_file, array(), EKWA_BAG_VERSION, true);
+            wp_enqueue_script($handle, EKWA_BAG_PLUGIN_URL . $js_file, array('ekwa-bag-modal'), EKWA_BAG_VERSION, true);
         }
 
         // Colours from the settings screen ride on the stylesheet's handle, so
@@ -757,6 +795,7 @@ class EKWA_Before_After_Gallery {
             'show_dots'        => '',    // Override dots setting
             'autoplay'         => '',    // Override autoplay setting
             'title'            => '',    // Override carousel title
+            'modal'            => '',    // Override case popup layout from settings
         ), $atts, 'ekwa_category_carousel');
         
         // Auto-detect category from page slug if not set
@@ -781,6 +820,15 @@ class EKWA_Before_After_Gallery {
         $settings = get_option('ekwa_bag_settings', array());
         $carousel_settings = isset($settings['carousel']) ? $settings['carousel'] : array();
         $show_labels = isset($settings['show_before_after_labels']) ? $settings['show_before_after_labels'] : 1;
+
+        // The case popup is the gallery's, in the same layout and with the
+        // same title setting, so a case looks the same wherever it opens.
+        $modal_layout = self::sanitize_choice(
+            $atts['modal'] !== '' ? $atts['modal'] : ($settings['modal_layout'] ?? ''),
+            self::get_modal_layouts(),
+            'classic'
+        );
+        $show_case_title = isset($settings['show_case_title']) ? $settings['show_case_title'] : 1;
         
         // Resolve responsive per_page (shortcode attr > admin setting > default)
         $per_page_desktop = !empty($atts['per_page']) ? absint($atts['per_page']) : (isset($carousel_settings['per_page_desktop']) ? absint($carousel_settings['per_page_desktop']) : 3);
@@ -820,6 +868,8 @@ class EKWA_Before_After_Gallery {
             'autoplay'        => $autoplay ? '1' : '0',
             'autoplaySpeed'   => $autoplay_speed,
             'showLabels'      => $show_labels,
+            'modalLayout'     => $modal_layout,
+            'showCaseTitle'   => $show_case_title,
             'showCategoryFilter' => $show_category_filter ? '1' : '0',
             'customTemplateEnabled' => $custom_template_enabled ? '1' : '0',
             'customCardTemplate'    => $custom_card_template,
@@ -1589,7 +1639,7 @@ class EKWA_Before_After_Gallery {
         }
 
         $css = sprintf(
-            '.ekwa-bag-wrapper,.ekwa-bag-carousel-wrapper,.ekwa-bag-modal-portal,.ekwa-bag-carousel-modal-portal{%s}',
+            '.ekwa-bag-wrapper,.ekwa-bag-carousel-wrapper,.ekwa-bag-modal-portal{%s}',
             $vars
         );
 

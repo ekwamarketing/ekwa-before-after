@@ -3,7 +3,7 @@ Contributors: ekwa
 Tags: before after, gallery, dental, medical, transformations, portfolio
 Requires at least: 5.0
 Tested up to: 6.8
-Stable tag: 1.6.2
+Stable tag: 1.6.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -47,6 +47,8 @@ With parameters:
 * `modal` - Case popup layout for this gallery: classic, split, immersive, lightbox, studio, framed
 * `show_filter` - Show/hide category filters ("yes" or "no")
 
+The category carousel, `[ekwa_category_carousel]`, opens cases in the same popup and also takes `modal="split"` and the like to pick its layout.
+
 
 
 == Installation ==
@@ -85,6 +87,11 @@ Go to BA Gallery > Settings to change the accent color and other appearance opti
 4. Plugin dashboard
 
 == Changelog ==
+
+= 1.6.3 =
+* The Category Carousel now opens cases in the same popup as the gallery: the Case Popup Layout setting (Classic, Split Panel, Immersive, Lightbox, Studio, Framed), the "show case title" setting, the label position and the transparent background all apply to it too, and photos are sized to the screen the same way. Its own older popup has been removed.
+* New `modal` attribute on `[ekwa_category_carousel]` to pick the popup layout per carousel
+* The popup's styles and script are now in their own files (modal.css, modal.js), loaded once even when a page has both a gallery and a carousel. Custom CSS aimed at the old `.ekwa-bag-carousel-modal` classes should now target `.ekwa-bag-modal`.
 
 = 1.6.2 =
 * Category Carousel with a single case: the card is no longer stretched across the whole carousel with the photo cropped to a thin strip. It is centred and sized to the photo, so the whole image shows, with the description underneath. A separate before/after pair sits side by side (stacked on phones).
